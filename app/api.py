@@ -1,0 +1,115 @@
+"""The routes."""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException, Request
+
+from app import logs
+from app.audit import AuditEntry, AuditLog
+from app.connections import ConnectionStore
+from app.engine import decide
+from app.models import ConnectionDecision, ConnectionIn, ConnectionRecord, Policy, PolicyIn
+from app.policies import PolicyStore
+
+router = APIRouter()
+
+
+@dataclass(frozen=True)
+class Stores:
+    policies: PolicyStore
+    connections: ConnectionStore
+    audit: AuditLog
+
+
+def _stores(request: Request) -> Stores:
+    stores: Stores = request.app.state.stores
+    return stores
+
+
+# Creating and deleting policies writes a file, so those two routes are plain functions: FastAPI
+# runs them in its thread pool and the disk never stops the event loop.
+
+
+@router.post("/policies", status_code=201)
+def create_policy(body: PolicyIn, request: Request) -> Policy:
+    try:
+        return _stores(request).policies.create(body)
+    except OSError:
+        raise HTTPException(500, "Policy change could not be saved") from None
+
+
+@router.get("/policies")
+async def list_policies(request: Request) -> list[Policy]:
+    return list(_stores(request).policies.all())
+
+
+@router.get("/policies/{policy_id}")
+async def get_policy(policy_id: str, request: Request) -> Policy:
+    policy = _stores(request).policies.get(policy_id)
+    if policy is None:
+        raise HTTPException(404, "Policy not found")
+    return policy
+
+
+@router.delete("/policies/{policy_id}", status_code=204)
+def delete_policy(policy_id: str, request: Request) -> None:
+    try:
+        deleted = _stores(request).policies.delete(policy_id)
+    except OSError:
+        raise HTTPException(500, "Policy change could not be saved") from None
+    if not deleted:
+        raise HTTPException(404, "Policy not found")
+
+
+@router.post("/connections")
+async def submit_connection(body: ConnectionIn, request: Request) -> ConnectionDecision:
+    stores = _stores(request)
+    policies = stores.policies.all()  # read once: the whole evaluation uses this list
+    evaluation = decide(body, policies)
+    decision, reason = evaluation.decision, evaluation.reason
+    if stores.audit.failing and decision != "block":
+        # Fail closed: nothing passes while decisions cannot be recorded (FM-9).
+        decision, reason = "block", "audit_unavailable"
+    record = ConnectionRecord(
+        connection_id=str(uuid4()),
+        source_ip=body.source_ip,
+        destination_ip=body.destination_ip,
+        destination_port=body.destination_port,
+        protocol=body.protocol,
+        timestamp=body.timestamp,
+        anomaly_score=None,
+        decision=decision,
+        matched_policy=evaluation.matched_policy,
+    )
+    stores.connections.add(record)
+    stores.audit.add(
+        AuditEntry(record, reason, datetime.now(UTC), policies, evaluation.matched)
+    )
+    logs.info(
+        "connection_decided",
+        connection_id=record.connection_id,
+        decision=record.decision,
+        reason=reason,
+        matched_policy=record.matched_policy,
+    )
+    return ConnectionDecision(
+        connection_id=record.connection_id,
+        decision=record.decision,
+        anomaly_score=record.anomaly_score,
+        matched_policy=record.matched_policy,
+    )
+
+
+@router.get("/connections/{connection_id}")
+async def get_connection(connection_id: str, request: Request) -> ConnectionRecord:
+    record = _stores(request).connections.get(connection_id)
+    if record is None:
+        raise HTTPException(404, "Connection not found")
+    return record
+
+
+@router.get("/healthz")
+async def healthz() -> dict[str, str]:
+    return {"status": "ok"}

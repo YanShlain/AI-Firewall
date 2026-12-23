@@ -1,0 +1,11 @@
+# Adjustments: ai-firewall
+
+Every change after the first implementation: what changed, why it was needed, and why it was not right the first time.
+
+## Slow tests removed (v1, after the gate passed)
+
+- User: approved, 2026-12-23, "Leave out all the time consuming tests, such as time out, etc" and "Remove all these test"
+- Removed: bad `config.yaml` start (FM-1), broken `policies.json` start (FM-2), body that never finishes (FM-5), audit outage while running (FM-9, FM-17). The code for them stays.
+- The operator cases are one test with a loop, and the parallel test sends 100 requests instead of 500.
+- The user limited the project to fewer than 50 tests in under one minute. v1 has 36 (about 7 s).
+- The factory's review stage and the load test were skipped at the user's request, because of a deadline.

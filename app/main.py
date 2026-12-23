@@ -1,0 +1,117 @@
+"""Creates the FastAPI app: startup and shutdown, body limit, error answers."""
+
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, Request, Response
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app import logs
+from app.api import Stores, router
+from app.audit import AuditLog
+from app.config import ConfigError, Settings, data_dir, load_settings
+from app.connections import ConnectionStore
+from app.policies import PolicyFileError, PolicyStore
+
+MAX_BODY_BYTES = 65_536
+BODY_TIMEOUT_SECONDS = 10
+
+
+class BodyLimitMiddleware:
+    """Receives the whole body, within a size and a time limit, before the app sees the request."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+
+        body = bytearray()
+        try:
+            async with asyncio.timeout(BODY_TIMEOUT_SECONDS):
+                more = True
+                while more:
+                    message = await receive()
+                    if message["type"] == "http.disconnect":
+                        return
+                    # Count the received bytes: Content-Length can be missing or wrong (FM-4).
+                    body += message.get("body", b"")
+                    if len(body) > MAX_BODY_BYTES:
+                        too_large = f"Request body is larger than {MAX_BODY_BYTES} bytes"
+                        await JSONResponse({"detail": too_large}, 413)(scope, receive, send)
+                        return
+                    more = message.get("more_body", False)
+        except TimeoutError:
+            late = JSONResponse(
+                {"detail": "Request body was not received in time"},
+                408,
+                headers={"Connection": "close"},
+            )
+            await late(scope, receive, send)
+            return
+
+        delivered = False
+
+        async def replay() -> Message:
+            nonlocal delivered
+            if delivered:
+                return await receive()
+            delivered = True
+            return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+        await self._app(scope, replay, send)
+
+
+async def _invalid_request(_: Request, error: Exception) -> Response:
+    """422 without the rejected input. ASCII-escaped, so a lone surrogate is not a 500 (FM-6)."""
+    assert isinstance(error, RequestValidationError)
+    detail = [{key: item[key] for key in ("loc", "msg", "type")} for item in error.errors()]
+    return Response(json.dumps({"detail": detail}), 422, media_type="application/json")
+
+
+async def _http_error(request: Request, error: Exception) -> Response:
+    assert isinstance(error, HTTPException)
+    if error.status_code == 400:
+        # FastAPI's answer to a body it cannot parse for a reason other than plain bad JSON:
+        # invalid UTF-8, very deep nesting, a huge integer (FM-6).
+        return JSONResponse({"detail": "Request body is not valid JSON"}, 422)
+    return await http_exception_handler(request, error)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        logs.setup_logging()
+        try:
+            active = settings if settings is not None else load_settings(Path("config.yaml"))
+            data_dir().mkdir(parents=True, exist_ok=True)
+            policies = PolicyStore(active.policies_path)
+        except (ConfigError, PolicyFileError, OSError) as error:
+            logs.error("startup_failed", error=str(error))
+            raise
+        audit = AuditLog(active.audit_path)
+        await audit.start()
+        app.state.stores = Stores(policies, ConnectionStore(), audit)
+        try:
+            yield
+        finally:
+            await audit.stop()
+
+    app = FastAPI(title="AI-Firewall", lifespan=lifespan)
+    app.add_middleware(BodyLimitMiddleware)
+    app.add_exception_handler(RequestValidationError, _invalid_request)
+    app.add_exception_handler(HTTPException, _http_error)
+    app.include_router(router)
+    return app
+
+
+app = create_app()

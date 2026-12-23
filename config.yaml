@@ -1,0 +1,25 @@
+# Read once at startup: restart the service after a change.
+# A relative file path is placed inside the DATA_DIR folder (default: data).
+
+# Where the policies are stored.
+policies_file: policies.json
+
+# Where each decision is recorded, one JSON object per line.
+audit_file: auditing.json
+
+# The keys below are checked now, but used only from v2 (anomaly scoring).
+
+# Highest number of AI scoring calls per second.
+ai_calls_per_second: 100
+
+# How long to wait for one score, in milliseconds.
+ai_timeout_ms: 100
+
+# How long a score is reused for the same connection, in seconds.
+score_reuse_seconds: 60
+
+# A score above this value turns allow into alert (0 to 1).
+alert_threshold: 0.8
+
+# Decision for a connection without a score: allow, alert or block.
+unscored_action: block
