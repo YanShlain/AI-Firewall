@@ -1,0 +1,17 @@
+# Runtime data
+data/
+
+# Local tools
+factory/
+.claude/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Temporary tests
+tmp_test_*.py
+.idea/
