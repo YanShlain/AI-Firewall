@@ -27,6 +27,7 @@ def _values(connection: ConnectionIn) -> dict[str, str]:
 
 
 def _matches(policy: Policy, values: Mapping[str, str]) -> bool:
+
     for condition in policy.conditions:
         actual = values[condition.field]
         if condition.operator == "==":
@@ -35,8 +36,10 @@ def _matches(policy: Policy, values: Mapping[str, str]) -> bool:
             holds = actual != condition.value
         else:
             holds = actual in condition.value
+
         if not holds:
             return False
+
     return True
 
 
