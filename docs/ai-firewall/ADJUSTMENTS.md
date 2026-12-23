@@ -61,3 +61,8 @@ Every change after the first implementation: what changed, why it was needed, an
 - User: "Add logs when necessary explicitly for exception and when a new request is received and before the response is sent. On request dump the full request in DEBUG mode, for response add to it the final decision. If its allow add it as INFO"
 - `response_ready` replaces `connection_decided` and has the same fields. `allow` is INFO; `alert` and `block` are WARNING (our choice).
 - New setting `log_level` (`info` by default, or `debug`). One new test.
+
+## Random scores by default (2026-12-23)
+
+- User: "set use_ai_score to false in config.yaml and push"
+- The delivered `config.yaml` has `use_ai_score: false`, so the service starts without a key.

@@ -16,7 +16,7 @@ log_level: info
 # true: scores come from the AI service below. It needs the environment variable ANTHROPIC_API_KEY;
 #       never write the key in this file.
 # false: random scores, no key needed.
-use_ai_score: true
+use_ai_score: false
 
 # The AI service: claude (Anthropic's API).
 scorer: claude

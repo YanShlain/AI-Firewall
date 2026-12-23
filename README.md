@@ -3,14 +3,14 @@
 Backend prototype of an AI-driven firewall. You store ordered security policies, submit network connections, and get
 `allow`, `alert` or `block` for each one. Every decision is written to an audit file.
 
-Each connection also gets an anomaly score from Claude, or a random score when `use_ai_score` is `false` in `config.yaml`.
+Each connection also gets an anomaly score: a random one, or one from Claude when `use_ai_score` is `true` in `config.yaml`.
 
 ## How to run
 
 You need [uv](https://docs.astral.sh/uv/). It installs Python and the packages.
 
-**Choose the scorer first.** `config.yaml` has `use_ai_score: true`, which needs an Anthropic API key in the environment variable
-`ANTHROPIC_API_KEY`. Without a key, set `use_ai_score: false` to get random scores; otherwise the service does not start.
+`config.yaml` has `use_ai_score: false`: random scores, no key needed. For scores from Claude, see
+[Claude as the AI service](#claude-as-the-ai-service).
 
 ```
 uv sync
@@ -134,7 +134,7 @@ nothing about the connection itself. Another model can be added as one async fun
 1. Create an API key at https://platform.claude.com/keys/api-keys and set it as the environment variable
    `ANTHROPIC_API_KEY`. The app never stores or logs it. A sign-in with `ant auth login` works too
    (ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart).
-2. In `config.yaml`, keep `use_ai_score: true`, `scorer: claude` and `ai_timeout_ms: 3000`.
+2. In `config.yaml`, set `use_ai_score: true`, and keep `scorer: claude` and `ai_timeout_ms: 3000`.
 3. Start the service. Without a key it refuses to start.
 
 Why Claude Haiku 5.5: the task is a short classification repeated many times, so a small, fast and cheap model fits. The answer
