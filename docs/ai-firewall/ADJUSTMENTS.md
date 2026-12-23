@@ -23,3 +23,10 @@ Every change after the first implementation: what changed, why it was needed, an
 - `auditing.json` gets a line with `"decision": "rejected"` for each 422, 413 and 408, with the errors and up to 2,000 bytes
   of the body. This changes scenario 28 of design.md, which said that a rejected request leaves no audit line.
 - The tests of rejected requests now check that no decision was recorded, and one new test checks the new lines.
+
+## Strictest policy wins, and alerts.json (2026-12-23)
+
+- User: "The worse score is taking, if one match policy says allow and other  match policy say alert, alert is taking. store alerts in the alerts.json file. If policy says alert, and another match policy says block. the request should be blocked"
+- The strictest matching policy decides (`block`, then `alert`, then `allow`). This replaces "first match in insertion order"
+  of the brief, FR-5 and design.md. Between equally strict policies, the oldest is reported in `matched_policy`.
+- Every `alert` decision is also appended to `alerts.json` (setting `alerts_file`).

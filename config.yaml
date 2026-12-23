@@ -7,6 +7,9 @@ policies_file: policies.json
 # Where each decision is recorded, one JSON object per line.
 audit_file: auditing.json
 
+# Where each alert is stored too, in the same format.
+alerts_file: alerts.json
+
 # Highest number of AI scoring calls per second.
 ai_calls_per_second: 100
 

@@ -19,6 +19,7 @@ pytestmark = pytest.mark.config
 DEFAULTS = {
     "policies_file": "policies.json",
     "audit_file": "auditing.json",
+    "alerts_file": "alerts.json",
     "ai_calls_per_second": 100,
     "ai_timeout_ms": 100,
     "score_reuse_seconds": 60,

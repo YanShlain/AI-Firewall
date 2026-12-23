@@ -61,6 +61,9 @@ def test_example_only_a_score_above_the_threshold_alerts(
         result = post_connection(client)
     assert (result["decision"], result["anomaly_score"]) == (decision, score)
     assert result["matched_policy"] == policy["policy_id"]
+    # Only the alert is in alerts.json, with the same line as in auditing.json
+    expected = audit_lines(data_dir) if decision == "alert" else []
+    assert audit_lines(data_dir, "alerts.json") == expected
 
 
 def test_edge_high_score_never_weakens_a_block(data_dir: Path) -> None:

@@ -115,12 +115,17 @@ def create_app(settings: Settings | None = None, model: Model = simulated_model)
             logs.error("startup_failed", error=str(error))
             raise
         audit = AuditLog(active.audit_path)
+        alerts = AuditLog(active.alerts_path)
         await audit.start()
-        app.state.stores = Stores(active, Scorer(active, model), policies, ConnectionStore(), audit)
+        await alerts.start()
+        app.state.stores = Stores(
+            active, Scorer(active, model), policies, ConnectionStore(), audit, alerts
+        )
         try:
             yield
         finally:
             await audit.stop()
+            await alerts.stop()
 
     app = FastAPI(title="AI-Firewall", lifespan=lifespan)
     app.add_middleware(BodyLimitMiddleware)

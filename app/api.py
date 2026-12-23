@@ -25,6 +25,7 @@ class Stores:
     policies: PolicyStore
     connections: ConnectionStore
     audit: AuditLog
+    alerts: AuditLog
 
 
 def _stores(request: Request) -> Stores:
@@ -71,13 +72,16 @@ def delete_policy(policy_id: str, request: Request) -> None:
 async def submit_connection(body: ConnectionIn, request: Request) -> ConnectionDecision:
     stores = _stores(request)
     score = await stores.scorer.score(body)
+
     # Read once, after the wait for the score: the whole evaluation uses this list.
     policies = stores.policies.all()
     evaluation = apply_score(decide(body, policies), score, stores.settings)
     decision, reason = evaluation.decision, evaluation.reason
+
     if stores.audit.failing and decision != "block":
         # Fail closed: nothing passes while decisions cannot be recorded (FM-9).
         decision, reason = "block", "audit_unavailable"
+
     record = ConnectionRecord(
         connection_id=str(uuid4()),
         source_ip=body.source_ip,
@@ -90,7 +94,10 @@ async def submit_connection(body: ConnectionIn, request: Request) -> ConnectionD
         matched_policy=evaluation.matched_policy,
     )
     stores.connections.add(record)
-    stores.audit.add(AuditEntry(record, reason, datetime.now(UTC), policies, evaluation.matched))
+    entry = AuditEntry(record, reason, datetime.now(UTC), policies, evaluation.matched)
+    stores.audit.add(entry)
+    if decision == "alert":
+        stores.alerts.add(entry)
     logs.info(
         "connection_decided",
         connection_id=record.connection_id,

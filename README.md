@@ -94,10 +94,12 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 | `app/scorer.py` | Anomaly scores: simulated AI, call limit, timeout, reuse |
 | `app/policies.py` | Policies in memory and in `policies.json` |
 | `app/connections.py` | Connections in memory |
-| `app/audit.py` | Writes `auditing.json` |
+| `app/audit.py` | Writes `auditing.json` and `alerts.json` |
 | `app/main.py` | Startup, shutdown, body limits, error answers |
 
-- **First match wins.** Policies are checked in the order they were created. All conditions of a policy must match.
+- **The strictest matching policy wins:** `block` over `alert` over `allow`, whatever their order. All conditions of a policy
+  must match. `matched_policy` is the policy that decided, the oldest when several are equally strict. The brief says that
+  the first match decides; this was changed on purpose, so an early `allow` cannot hide a later `block`.
 - **No match means `block`.**
 - **One spelling.** IP addresses and protocols are changed to a standard form before they are compared, so
   `::ffff:192.168.1.10` does not bypass a rule for `192.168.1.10`.
@@ -106,6 +108,8 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
   written, the decisions wait in memory and every connection gets `block` until writing works again.
 - **Rejected requests** (422 invalid, 413 too large, 408 too slow) are in the audit too, for connections and policies:
   `"decision": "rejected"` with the errors and the first 2,000 bytes of the body.
+- **Alerts**, from a policy, a high score or `unscored_action`, are stored in `alerts.json` too, with the same line as in
+  `auditing.json`. If only `alerts.json` cannot be written, decisions go on and the alerts wait in memory.
 - **JSON files, no database.** One process on one machine is enough for this prototype.
 - **Logs** are JSON lines on stdout, one per decision.
 
@@ -120,7 +124,7 @@ How the score changes the decision, first rule that applies:
 1. **No score**: `unscored_action` from `config.yaml` (default `block`), whatever the policies say.
 2. **No policy matches**: `block`, at any score.
 3. **An `allow` policy matches and the score is above `alert_threshold`** (0.8): `alert`.
-4. Otherwise the first matching policy decides.
+4. Otherwise the strictest matching policy decides.
 
 The AI service takes 100 calls per second, but the traffic can reach 1000 connections per second:
 

@@ -1,4 +1,4 @@
-"""auditing.json: one JSON line per decision or rejected request, written in batches."""
+"""auditing.json and alerts.json: one JSON object per line, written in batches."""
 
 import asyncio
 import json

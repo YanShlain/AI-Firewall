@@ -7,6 +7,8 @@ from app.config import Settings
 from app.models import Action, ConnectionIn, Policy, Reason
 from app.scorer import Score
 
+STRICTNESS: dict[Action, int] = {"allow": 0, "alert": 1, "block": 2}
+
 
 @dataclass(frozen=True, slots=True)
 class Evaluation:
@@ -45,13 +47,15 @@ def matches(policy: Policy, connection: ConnectionIn) -> bool:
 
 
 def decide(connection: ConnectionIn, policies: Sequence[Policy]) -> Evaluation:
-    """The first matching policy decides; without a match the connection is blocked."""
+    """The strictest matching policy decides, the oldest one when several are equally strict.
+    Without a match the connection is blocked."""
     values = _values(connection)
     matched = tuple([_matches(policy, values) for policy in policies])
-    if True not in matched:
+    candidates = [policy for policy, hit in zip(policies, matched, strict=True) if hit]
+    if not candidates:
         return Evaluation("block", None, "no_match", matched)
-    first = policies[matched.index(True)]
-    return Evaluation(first.action, first.policy_id, "policy", matched)
+    strictest = max(candidates, key=lambda policy: STRICTNESS[policy.action])
+    return Evaluation(strictest.action, strictest.policy_id, "policy", matched)
 
 
 def apply_score(evaluation: Evaluation, score: Score, settings: Settings) -> Evaluation:

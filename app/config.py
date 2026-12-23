@@ -23,6 +23,7 @@ class Settings(BaseModel):
 
     policies_file: Annotated[str, Field(min_length=1)] = "policies.json"
     audit_file: Annotated[str, Field(min_length=1)] = "auditing.json"
+    alerts_file: Annotated[str, Field(min_length=1)] = "alerts.json"
     ai_calls_per_second: Annotated[int, Field(ge=1)] = 100
     ai_timeout_ms: Annotated[int, Field(ge=1)] = 100
     score_reuse_seconds: Annotated[int, Field(ge=0)] = 60
@@ -38,11 +39,15 @@ class Settings(BaseModel):
     def audit_path(self) -> Path:
         return data_dir() / self.audit_file
 
+    @property
+    def alerts_path(self) -> Path:
+        return data_dir() / self.alerts_file
+
     @model_validator(mode="after")
     def _files_differ(self) -> Self:
-        paths = (self.policies_path, self.audit_path)
-        if len({os.path.normcase(os.path.abspath(path)) for path in paths}) == 1:
-            raise ValueError("policies_file and audit_file must be two different files")
+        paths = (self.policies_path, self.audit_path, self.alerts_path)
+        if len({os.path.normcase(os.path.abspath(path)) for path in paths}) < len(paths):
+            raise ValueError("policies_file, audit_file and alerts_file must be different files")
         return self
 
 

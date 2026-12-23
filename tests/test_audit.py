@@ -58,6 +58,9 @@ def test_example_one_connection_one_record_one_log_line(data_dir: Path) -> None:
         ],
     }
     assert result["decision"] == "alert"
+    # A policy alert is in alerts.json too
+    (alert,) = audit_lines(data_dir, "alerts.json")
+    assert alert["connection_id"] == result["connection_id"]
     # And stdout has one JSON line for it
     (log,) = [entry for entry in log_lines(output) if entry["event"] == "connection_decided"]
     assert {"time", "level"} <= set(log)
