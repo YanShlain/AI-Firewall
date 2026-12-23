@@ -8,16 +8,20 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app import logs
 from app.audit import AuditEntry, AuditLog
+from app.config import Settings
 from app.connections import ConnectionStore
-from app.engine import decide
+from app.engine import apply_score, decide
 from app.models import ConnectionDecision, ConnectionIn, ConnectionRecord, Policy, PolicyIn
 from app.policies import PolicyStore
+from app.scorer import Scorer
 
 router = APIRouter()
 
 
 @dataclass(frozen=True)
 class Stores:
+    settings: Settings
+    scorer: Scorer
     policies: PolicyStore
     connections: ConnectionStore
     audit: AuditLog
@@ -66,8 +70,10 @@ def delete_policy(policy_id: str, request: Request) -> None:
 @router.post("/connections")
 async def submit_connection(body: ConnectionIn, request: Request) -> ConnectionDecision:
     stores = _stores(request)
-    policies = stores.policies.all()  # read once: the whole evaluation uses this list
-    evaluation = decide(body, policies)
+    score = await stores.scorer.score(body)
+    # Read once, after the wait for the score: the whole evaluation uses this list.
+    policies = stores.policies.all()
+    evaluation = apply_score(decide(body, policies), score, stores.settings)
     decision, reason = evaluation.decision, evaluation.reason
     if stores.audit.failing and decision != "block":
         # Fail closed: nothing passes while decisions cannot be recorded (FM-9).
@@ -79,19 +85,18 @@ async def submit_connection(body: ConnectionIn, request: Request) -> ConnectionD
         destination_port=body.destination_port,
         protocol=body.protocol,
         timestamp=body.timestamp,
-        anomaly_score=None,
+        anomaly_score=score.value,
         decision=decision,
         matched_policy=evaluation.matched_policy,
     )
     stores.connections.add(record)
-    stores.audit.add(
-        AuditEntry(record, reason, datetime.now(UTC), policies, evaluation.matched)
-    )
+    stores.audit.add(AuditEntry(record, reason, datetime.now(UTC), policies, evaluation.matched))
     logs.info(
         "connection_decided",
         connection_id=record.connection_id,
         decision=record.decision,
         reason=reason,
+        anomaly_score=record.anomaly_score,
         matched_policy=record.matched_policy,
     )
     return ConnectionDecision(

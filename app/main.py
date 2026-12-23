@@ -19,6 +19,7 @@ from app.audit import AuditLog
 from app.config import ConfigError, Settings, data_dir, load_settings
 from app.connections import ConnectionStore
 from app.policies import PolicyFileError, PolicyStore
+from app.scorer import Model, Scorer, simulated_model
 
 MAX_BODY_BYTES = 65_536
 BODY_TIMEOUT_SECONDS = 10
@@ -87,7 +88,7 @@ async def _http_error(request: Request, error: Exception) -> Response:
     return await http_exception_handler(request, error)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, model: Model = simulated_model) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logs.setup_logging()
@@ -100,7 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise
         audit = AuditLog(active.audit_path)
         await audit.start()
-        app.state.stores = Stores(policies, ConnectionStore(), audit)
+        app.state.stores = Stores(active, Scorer(active, model), policies, ConnectionStore(), audit)
         try:
             yield
         finally:

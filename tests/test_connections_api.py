@@ -40,7 +40,7 @@ def test_example_brief_connection_is_blocked_and_readable(client: TestClient) ->
     assert result == {
         "connection_id": result["connection_id"],
         "decision": "block",
-        "anomaly_score": None,
+        "anomaly_score": 0.1,
         "matched_policy": policy["policy_id"],
     }
     # And the next request can read the same decision with the request fields

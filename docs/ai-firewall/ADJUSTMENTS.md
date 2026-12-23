@@ -9,3 +9,10 @@ Every change after the first implementation: what changed, why it was needed, an
 - The operator cases are one test with a loop, and the parallel test sends 100 requests instead of 500.
 - The user limited the project to fewer than 50 tests in under one minute. v1 has 36 (about 7 s).
 - The factory's review stage and the load test were skipped at the user's request, because of a deadline.
+
+## v2 built outside the factory stages (2026-12-23)
+
+- User: "Than impkeent only v1 and v2. USe only the mandatory tests" and "Avoid load test at this point". v3 (reload of connections) is dropped.
+- v2 follows the approved requirements FR-4, FR-7, FR-9 and FR-13. `scripts/load.py` is left out, so NFR-1 and NFR-3 are not measured.
+- `design.md`, `workplan.md` and `tests.md` describe v1 only. The v2 design is in the README, its tests in `tests/test_scorer.py`.
+- 44 tests in about 6 s. No separate code review.

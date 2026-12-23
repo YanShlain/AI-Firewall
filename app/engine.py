@@ -1,9 +1,11 @@
 """Which policy matches a connection and what is decided. Pure functions: no I/O, no state."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+from app.config import Settings
 from app.models import Action, ConnectionIn, Policy, Reason
+from app.scorer import Score
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,3 +52,12 @@ def decide(connection: ConnectionIn, policies: Sequence[Policy]) -> Evaluation:
         return Evaluation("block", None, "no_match", matched)
     first = policies[matched.index(True)]
     return Evaluation(first.action, first.policy_id, "policy", matched)
+
+
+def apply_score(evaluation: Evaluation, score: Score, settings: Settings) -> Evaluation:
+    """No score: the configured action, whatever the policies say. High score: allow -> alert."""
+    if score.value is None:
+        return replace(evaluation, decision=settings.unscored_action, reason=score.problem)
+    if evaluation.decision == "allow" and score.value > settings.alert_threshold:
+        return replace(evaluation, decision="alert", reason="anomaly")
+    return evaluation

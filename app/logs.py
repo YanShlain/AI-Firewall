@@ -45,5 +45,9 @@ def info(event: str, **data: object) -> None:
     _log.info(event, extra={"data": data})
 
 
+def warning(event: str, **data: object) -> None:
+    _log.warning(event, extra={"data": data})
+
+
 def error(event: str, **data: object) -> None:
     _log.error(event, extra={"data": data})

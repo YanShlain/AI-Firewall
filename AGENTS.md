@@ -3,13 +3,15 @@
 Backend prototype of an AI-driven firewall. It checks submitted network connections against ordered policies and decides
 `allow`, `alert` or `block`.
 
-## Current version: v1 of three cycles
+## Current version: v2, the last planned cycle
 
-- v1 (now): APIs, policy decisions, YAML config, `policies.json`, `auditing.json`, logs. `anomaly_score` is `null`.
-- v2 (later): random scores, alert above 0.8, 100 AI calls/s, unscored action, score reuse, load script.
-- v3 (later): reload of connections from `auditing.json`.
+- v1: APIs, policy decisions, YAML config, `policies.json`, `auditing.json`, logs.
+- v2: random scores, alert above 0.8, 100 AI calls/s, unscored action, score reuse.
+- Dropped by the user: reload of connections after a restart, and the load script.
 
-Do not build v2 or v3 features in v1. The design is in `docs/ai-firewall/design.md`, the tasks in `docs/ai-firewall/workplan.md`,
+Keep the suite under 50 tests and fast: no test waits for a timeout or starts a load.
+
+The v1 design is in `docs/ai-firewall/design.md`, the tasks in `docs/ai-firewall/workplan.md`,
 the decisions in `docs/DESIGN.md`.
 
 ## Stack

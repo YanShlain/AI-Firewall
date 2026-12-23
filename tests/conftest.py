@@ -15,6 +15,8 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.models import ConnectionIn
+from app.scorer import Model
 
 ROOT = Path(__file__).resolve().parent.parent
 Json = dict[str, Any]
@@ -42,19 +44,35 @@ def pytest_configure(config: pytest.Config) -> None:
         "config: settings from config.yaml",
         "audit: auditing.json and log lines",
         "persistence: restart, clean stop and policies.json at startup",
+        "scoring: anomaly scores, the call limit and score reuse",
         "delivery: README and examples",
     ):
         config.addinivalue_line("markers", line)
 
 
+def fixed_score(value: float) -> Model:
+    async def model(_: ConnectionIn) -> float:
+        return value
+
+    return model
+
+
+LOW_SCORE = fixed_score(0.1)
+
+
 @contextmanager
-def running_app(data_dir: Path, config_dir: Path | None = None) -> Iterator[TestClient]:
+def running_app(
+    data_dir: Path,
+    config_dir: Path | None = None,
+    model: Model = LOW_SCORE,
+    settings: Settings | None = None,
+) -> Iterator[TestClient]:
     """The app from startup to clean shutdown. With config_dir, it reads config.yaml from there."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("DATA_DIR", str(data_dir))
         if config_dir is not None:
             patch.chdir(config_dir)
-        app = create_app(None if config_dir is not None else Settings())
+        app = create_app(None if config_dir is not None else settings or Settings(), model)
         with TestClient(app, raise_server_exceptions=False) as client:
             yield client
 
@@ -140,7 +158,7 @@ def live_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LiveServer
     live = LiveServer(free_port(), tmp_path_factory.mktemp("live") / "data")
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("DATA_DIR", str(live.data_dir))
-        config = uvicorn.Config(create_app(Settings()), port=live.port, log_config=None)
+        config = uvicorn.Config(create_app(Settings(), LOW_SCORE), port=live.port, log_config=None)
         server = uvicorn.Server(config)
 
         thread = Thread(target=server.run, daemon=True)

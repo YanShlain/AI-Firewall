@@ -3,7 +3,7 @@
 Backend prototype of an AI-driven firewall. You store ordered security policies, submit network connections, and get
 `allow`, `alert` or `block` for each one. Every decision is written to an audit file.
 
-This is version 1 of two. Anomaly scoring arrives in version 2.
+Each connection also gets an anomaly score from a simulated AI service.
 
 ## How to run
 
@@ -91,6 +91,7 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 | `app/api.py` | The routes |
 | `app/models.py` | Shapes and validation |
 | `app/engine.py` | The decision rules, as pure functions |
+| `app/scorer.py` | Anomaly scores: simulated AI, call limit, timeout, reuse |
 | `app/policies.py` | Policies in memory and in `policies.json` |
 | `app/connections.py` | Connections in memory |
 | `app/audit.py` | Writes `auditing.json` |
@@ -108,14 +109,41 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 
 ## Anomaly scoring
 
-Not there yet: `anomaly_score` is always `null` in version 1. The scoring settings in `config.yaml` are checked but not
-used. Version 2 adds a simulated random score, and `allow` becomes `alert` when the score is above 0.8.
+The AI service is simulated: a random score from 0 to 1, mostly low, about 5% above 0.8, after 20-50 ms. The score says
+nothing about the connection itself. A real model can replace `simulated_model` in `app/scorer.py`: it is one async function
+from a connection to a number.
+
+How the score changes the decision, first rule that applies:
+
+1. **No score**: `unscored_action` from `config.yaml` (default `block`), whatever the policies say.
+2. **No policy matches**: `block`, at any score.
+3. **An `allow` policy matches and the score is above `alert_threshold`** (0.8): `alert`.
+4. Otherwise the first matching policy decides.
+
+The AI service takes 100 calls per second, but the traffic can reach 1000 connections per second:
+
+- **Hard limit.** Never more than `ai_calls_per_second` calls in any 1-second window.
+- **Score reuse.** The same source, destination, port and protocol reuse a score for `score_reuse_seconds` (60). Equal
+  connections that arrive together share one call.
+- **No queue.** A connection over the limit gets `unscored_action` at once. At ten times the limit a queue would only grow
+  until requests time out.
+- **Failures** (an error, or no answer in `ai_timeout_ms`) are handled in the same way.
+
+The `reason` in `auditing.json` says why there is no score: `unscored_over_limit`, `unscored_timeout` or `unscored_error`.
 
 ## Limitations
 
-- After a restart, older connections are not found by `GET /connections/{id}`. Their lines stay in `auditing.json`.
+- **Speed is not measured.** The design aims at 1000 requests per second (no disk access in a request, policies in memory,
+  batched audit writes, limited AI calls), but no load test was run.
+- If most connections at peak are different, about 90% get no score and are blocked by default. `unscored_action: alert`
+  lets them through with an alert, but also those that no policy allows.
+- The simulated score is random, so the alerts have no meaning.
+- After a restart, older connections are not found by `GET /connections/{id}`. Their lines stay in `auditing.json`, so
+  loading them at startup would be the next step.
+- `policy_id` is always generated. An id sent by the client is ignored, so the brief's `P-002` is not returned.
 - No authentication. For this reason the service listens on `127.0.0.1` only.
-- One process only: policies and connections are kept in its memory.
+- One process only: policies, connections, scores and the AI limit are kept in its memory.
 - Memory and `auditing.json` grow with every connection; nothing is deleted automatically.
 - A crash can lose the decisions of about the last 200 ms.
-- The speed target of 1000 requests per second is not measured.
+- Not covered by an automated test, to keep the suite fast: refusing to start with a broken `config.yaml` or
+  `policies.json`, the 10 s limit for receiving a body, an audit file that fails while running, and the AI timeout.

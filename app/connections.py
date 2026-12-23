@@ -1,4 +1,4 @@
-"""The decided connections, in memory. In v1 they are lost on restart."""
+"""The decided connections, in memory. They are lost on restart."""
 
 from app.models import ConnectionRecord
 

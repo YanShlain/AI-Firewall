@@ -199,3 +199,11 @@
   - Alternative: listen on all addresses.
     - Advantage: easy to demo from another machine.
     - Disadvantage: anyone on the network can add an `allow` policy.
+
+- **A connection over the AI limit is not queued** (FR-4, FR-9, v2).
+  - Chosen: it gets `unscored_action` (default `block`) at once.
+    - Advantage: answers stay fast, and nothing passes unchecked by default.
+    - Disadvantage: when most connections at peak are different, most of them are blocked.
+  - Alternative: wait for a free slot.
+    - Advantage: more connections get a score in a short burst.
+    - Disadvantage: at ten times the limit the queue grows until requests time out.

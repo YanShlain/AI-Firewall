@@ -17,7 +17,7 @@ def condition(field: str, operator: str, value: str | list[str]) -> Json:
 def test_example_first_matching_policy_decides(
     client: TestClient, actions: tuple[str, str]
 ) -> None:
-    """FR-5, FR-7: the first match in insertion order wins; without a score, allow stays allow."""
+    """FR-5, FR-7: the first match in insertion order wins; with a low score, allow stays allow."""
     # Given two policies that both match
     first, _ = [create_policy(client, action, MATCH_ALL) for action in actions]
     # When a connection is posted
@@ -25,7 +25,7 @@ def test_example_first_matching_policy_decides(
     # Then the first one decides
     assert result["decision"] == actions[0]
     assert result["matched_policy"] == first["policy_id"]
-    assert result["anomaly_score"] is None
+    assert result["anomaly_score"] == 0.1
 
 
 @pytest.mark.parametrize("with_policy", [False, True], ids=["no policies", "no policy matches"])

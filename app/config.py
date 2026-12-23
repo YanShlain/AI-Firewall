@@ -23,7 +23,6 @@ class Settings(BaseModel):
 
     policies_file: Annotated[str, Field(min_length=1)] = "policies.json"
     audit_file: Annotated[str, Field(min_length=1)] = "auditing.json"
-    # Used from v2.
     ai_calls_per_second: Annotated[int, Field(ge=1)] = 100
     ai_timeout_ms: Annotated[int, Field(ge=1)] = 100
     score_reuse_seconds: Annotated[int, Field(ge=0)] = 60

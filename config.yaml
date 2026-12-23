@@ -7,8 +7,6 @@ policies_file: policies.json
 # Where each decision is recorded, one JSON object per line.
 audit_file: auditing.json
 
-# The keys below are checked now, but used only from v2 (anomaly scoring).
-
 # Highest number of AI scoring calls per second.
 ai_calls_per_second: 100
 

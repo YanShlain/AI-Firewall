@@ -17,7 +17,15 @@ from pydantic import (
 )
 
 Action = Literal["allow", "alert", "block"]
-Reason = Literal["policy", "no_match", "audit_unavailable"]
+Reason = Literal[
+    "policy",
+    "no_match",
+    "anomaly",
+    "unscored_over_limit",
+    "unscored_timeout",
+    "unscored_error",
+    "audit_unavailable",
+]
 ConditionField = Literal["source_ip", "destination_ip", "destination_port", "protocol"]
 
 
