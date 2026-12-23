@@ -97,9 +97,7 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 | `app/audit.py` | Writes `auditing.json` and `alerts.json` |
 | `app/main.py` | Startup, shutdown, body limits, error answers |
 
-- **The strictest matching policy wins:** `block` over `alert` over `allow`, whatever their order. All conditions of a policy
-  must match. `matched_policy` is the policy that decided, the oldest when several are equally strict. The brief says that
-  the first match decides; this was changed on purpose, so an early `allow` cannot hide a later `block`.
+- **First match wins.** Policies are checked in the order they were created. All conditions of a policy must match.
 - **No match means `block`.**
 - **One spelling.** IP addresses and protocols are changed to a standard form before they are compared, so
   `::ffff:192.168.1.10` does not bypass a rule for `192.168.1.10`.
@@ -124,7 +122,7 @@ How the score changes the decision, first rule that applies:
 1. **No score**: `unscored_action` from `config.yaml` (default `block`), whatever the policies say.
 2. **No policy matches**: `block`, at any score.
 3. **An `allow` policy matches and the score is above `alert_threshold`** (0.8): `alert`.
-4. Otherwise the strictest matching policy decides.
+4. Otherwise the first matching policy decides.
 
 The AI service takes 100 calls per second, but the traffic can reach 1000 connections per second:
 

@@ -30,3 +30,8 @@ Every change after the first implementation: what changed, why it was needed, an
 - The strictest matching policy decides (`block`, then `alert`, then `allow`). This replaces "first match in insertion order"
   of the brief, FR-5 and design.md. Between equally strict policies, the oldest is reported in `matched_policy`.
 - Every `alert` decision is also appended to `alerts.json` (setting `alerts_file`).
+
+## Strictest policy wins: rolled back (2026-12-23)
+
+- User: "My bad, roll it bacl"
+- The first matching policy in insertion order decides again, as in the brief and FR-5. `alerts.json` stays.
