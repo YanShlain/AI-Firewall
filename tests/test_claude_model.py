@@ -69,7 +69,7 @@ def test_risk_claude_without_a_key_does_not_start(
     for name in ("APPDATA", "HOME", "USERPROFILE"):  # no saved sign-in either
         monkeypatch.setenv(name, str(tmp_path))
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
-    app = create_app(Settings(scorer="claude"))
+    app = create_app(Settings(use_ai_score=True))
 
     async def start() -> None:
         async with app.router.lifespan_context(app):

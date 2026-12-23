@@ -49,3 +49,9 @@ Every change after the first implementation: what changed, why it was needed, an
 - New optional `name` on a policy. `matched_policy_name` is in the answers, `auditing.json`, `alerts.json` and the log line, and
   each policy in an audit line has its `name`. Without a name the value is `null`.
 - Existing tests now check the name too; no new test was needed.
+
+## use_ai_score (2026-12-23)
+
+- User: "set scorer to claude and timeout to 3000 in config.yaml. Make the AI scorer as optional. Add to config file use_ai_score: true/false. ANd when false user random option."
+- `use_ai_score: true` uses Claude, `false` uses random scores. `scorer` now only names the AI service, so `simulated` is gone.
+- `config.yaml` has `use_ai_score: true`, `scorer: claude` and `ai_timeout_ms: 3000`. Without a `config.yaml` the scores are random.

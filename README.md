@@ -3,11 +3,14 @@
 Backend prototype of an AI-driven firewall. You store ordered security policies, submit network connections, and get
 `allow`, `alert` or `block` for each one. Every decision is written to an audit file.
 
-Each connection also gets an anomaly score from an AI service: simulated by default, or Claude.
+Each connection also gets an anomaly score from Claude, or a random score when `use_ai_score` is `false` in `config.yaml`.
 
 ## How to run
 
 You need [uv](https://docs.astral.sh/uv/). It installs Python and the packages.
+
+**Choose the scorer first.** `config.yaml` has `use_ai_score: true`, which needs an Anthropic API key in the environment variable
+`ANTHROPIC_API_KEY`. Without a key, set `use_ai_score: false` to get random scores; otherwise the service does not start.
 
 ```
 uv sync
@@ -92,7 +95,7 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 | `app/api.py` | The routes |
 | `app/models.py` | Shapes and validation |
 | `app/engine.py` | The decision rules, as pure functions |
-| `app/scorer.py` | Anomaly scores: simulated AI, call limit, timeout, reuse |
+| `app/scorer.py` | Anomaly scores: random scores, call limit, timeout, reuse |
 | `app/claude_model.py` | Anomaly scores from Claude |
 | `app/policies.py` | Policies in memory and in `policies.json` |
 | `app/connections.py` | Connections in memory |
@@ -118,16 +121,18 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 
 ## Anomaly scoring
 
-By default the AI service is simulated: a random score from 0 to 1, mostly low, about 5% above 0.8, after 20-50 ms. The score says
+`use_ai_score` in `config.yaml` chooses where scores come from: `true` for Claude, `false` for a simulated AI service.
+
+The simulated service gives a random score from 0 to 1, mostly low, about 5% above 0.8, after 20-50 ms. The score says
 nothing about the connection itself. Another model can be added as one async function from a connection to a number.
 
-### Claude as the AI service (optional)
+### Claude as the AI service
 
 1. Create an API key at https://platform.claude.com/keys/api-keys and set it as the environment variable
    `ANTHROPIC_API_KEY`. The app never stores or logs it. A sign-in with `ant auth login` works too
    (ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart).
-2. In `config.yaml`, set `scorer: claude` and `ai_timeout_ms: 3000`.
-3. Restart. Without a key the service refuses to start.
+2. In `config.yaml`, keep `use_ai_score: true`, `scorer: claude` and `ai_timeout_ms: 3000`.
+3. Start the service. Without a key it refuses to start.
 
 Why Claude Haiku 5.5: the task is a short classification repeated many times, so a small, fast and cheap model fits. The answer
 is forced into a schema with one number. `ai_model` changes the model.

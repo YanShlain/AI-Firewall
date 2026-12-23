@@ -1,4 +1,4 @@
-"""Anomaly scores from Claude, an external AI service. Used when config.yaml says scorer: claude."""
+"""Anomaly scores from Claude, an external AI service: use_ai_score: true in config.yaml."""
 
 from anthropic import AnthropicError, AsyncAnthropic
 from pydantic import BaseModel
@@ -27,9 +27,14 @@ def connect() -> AsyncAnthropic:
     try:
         client = AsyncAnthropic(max_retries=0)
     except AnthropicError as error:
-        raise ConfigError(f"scorer is claude, but its sign-in cannot be used: {error}") from error
+        raise ConfigError(
+            f"use_ai_score is true, but the Claude sign-in cannot be used: {error}"
+        ) from error
     if client.api_key is None and client.auth_token is None and client.credentials is None:
-        raise ConfigError("scorer is claude, but the variable ANTHROPIC_API_KEY is not set")
+        raise ConfigError(
+            "use_ai_score is true, but the variable ANTHROPIC_API_KEY is not set. "
+            "Set it, or set use_ai_score to false for random scores"
+        )
     return client
 
 

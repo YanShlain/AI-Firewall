@@ -105,7 +105,7 @@ async def _http_error(request: Request, error: Exception) -> Response:
 
 
 def create_app(settings: Settings | None = None, model: Model | None = None) -> FastAPI:
-    """Without a model, the setting `scorer` chooses it."""
+    """Without a model, the setting `use_ai_score` chooses it."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -115,9 +115,7 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
             data_dir().mkdir(parents=True, exist_ok=True)
             policies = PolicyStore(active.policies_path)
             scoring = model or (
-                claude_model(connect(), active.ai_model)
-                if active.scorer == "claude"
-                else simulated_model
+                claude_model(connect(), active.ai_model) if active.use_ai_score else simulated_model
             )
         except (ConfigError, PolicyFileError, OSError) as error:
             logs.error("startup_failed", error=str(error))
