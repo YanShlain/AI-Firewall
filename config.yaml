@@ -1,0 +1,40 @@
+# Read once at startup: restart the service after a change.
+# A relative file path is placed inside the DATA_DIR folder (default: data).
+
+# Where the policies are stored.
+policies_file: policies.json
+
+# Where each decision is recorded, one JSON object per line.
+audit_file: auditing.json
+
+# Where each alert is stored too, in the same format.
+alerts_file: alerts.json
+
+# info, or debug to also log each full request (headers and body).
+log_level: info
+
+# true: scores come from the AI service below. It needs the environment variable ANTHROPIC_API_KEY;
+#       never write the key in this file.
+# false: random scores, no key needed.
+use_ai_score: false
+
+# The AI service: claude (Anthropic's API).
+scorer: claude
+
+# The Claude model.
+ai_model: claude-haiku-5-5
+
+# Highest number of AI scoring calls per second.
+ai_calls_per_second: 100
+
+# How long to wait for one score, in milliseconds. Claude needs about 3000.
+ai_timeout_ms: 3000
+
+# How long a score is reused for the same connection, in seconds.
+score_reuse_seconds: 60
+
+# A score above this value turns allow into alert (0 to 1).
+alert_threshold: 0.8
+
+# Decision for a connection without a score: allow, alert or block.
+unscored_action: block
