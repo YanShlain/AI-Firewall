@@ -12,6 +12,7 @@ from app.scorer import Score
 class Evaluation:
     decision: Action
     matched_policy: str | None
+    matched_policy_name: str | None
     reason: Reason
     matched: tuple[bool, ...]  # one per policy, in order
 
@@ -49,9 +50,9 @@ def decide(connection: ConnectionIn, policies: Sequence[Policy]) -> Evaluation:
     values = _values(connection)
     matched = tuple([_matches(policy, values) for policy in policies])
     if True not in matched:
-        return Evaluation("block", None, "no_match", matched)
+        return Evaluation("block", None, None, "no_match", matched)
     first = policies[matched.index(True)]
-    return Evaluation(first.action, first.policy_id, "policy", matched)
+    return Evaluation(first.action, first.policy_id, first.name, "policy", matched)
 
 
 def apply_score(evaluation: Evaluation, score: Score, settings: Settings) -> Evaluation:

@@ -88,8 +88,11 @@ def client(data_dir: Path) -> Iterator[TestClient]:
         yield running
 
 
-def create_policy(client: TestClient, action: str, *conditions: Json) -> Json:
-    response = client.post("/policies", json={"conditions": list(conditions), "action": action})
+def create_policy(
+    client: TestClient, action: str, *conditions: Json, name: str | None = None
+) -> Json:
+    policy = {"name": name, "conditions": list(conditions), "action": action}
+    response = client.post("/policies", json=policy)
     assert response.status_code == 201, response.text
     body: Json = response.json()
     return body

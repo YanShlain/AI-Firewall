@@ -42,3 +42,10 @@ Every change after the first implementation: what changed, why it was needed, an
 - New settings `scorer` (`simulated` by default, or `claude`) and `ai_model`. The key comes from `ANTHROPIC_API_KEY`.
 - A missing key stops the start. A failed or refused call gives `unscored_action`, and the log now says why.
 - Three new tests use a fake HTTP answer. The real API was not called: no key was available during the work.
+
+## Policy name (2026-12-23)
+
+- User: "Add policy name to the API and auditing files and everywhere else"
+- New optional `name` on a policy. `matched_policy_name` is in the answers, `auditing.json`, `alerts.json` and the log line, and
+  each policy in an audit line has its `name`. Without a name the value is `null`.
+- Existing tests now check the name too; no new test was needed.

@@ -66,9 +66,15 @@ def _line(entry: AuditEntry | RejectedRequest) -> str:
         "anomaly_score": record.anomaly_score,
         "decision": record.decision,
         "matched_policy": record.matched_policy,
+        "matched_policy_name": record.matched_policy_name,
         "reason": entry.reason,
         "policies": [
-            {"policy_id": policy.policy_id, "action": policy.action, "matched": matched}
+            {
+                "policy_id": policy.policy_id,
+                "name": policy.name,
+                "action": policy.action,
+                "matched": matched,
+            }
             for policy, matched in zip(entry.policies, entry.matched, strict=True)
         ],
     }

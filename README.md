@@ -28,6 +28,7 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run mypy .`
 curl http://127.0.0.1:8000/healthz
 
 curl -X POST http://127.0.0.1:8000/policies -H "Content-Type: application/json" -d '{
+  "name": "Block web from .10",
   "conditions": [
     {"field": "destination_port", "operator": "==", "value": "443"},
     {"field": "source_ip", "operator": "==", "value": "192.168.1.10"}
@@ -64,7 +65,7 @@ The body is piped into `curl.exe`, because Windows PowerShell removes the double
 ```powershell
 curl.exe http://127.0.0.1:8000/healthz
 
-'{"conditions": [{"field": "destination_port", "operator": "==", "value": "443"}, {"field": "source_ip", "operator": "==", "value": "192.168.1.10"}], "action": "block"}' |
+'{"name": "Block web from .10", "conditions": [{"field": "destination_port", "operator": "==", "value": "443"}, {"field": "source_ip", "operator": "==", "value": "192.168.1.10"}], "action": "block"}' |
   curl.exe -X POST http://127.0.0.1:8000/policies -H "Content-Type: application/json" -d "@-"
 
 curl.exe http://127.0.0.1:8000/policies
@@ -100,6 +101,9 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 
 - **First match wins.** Policies are checked in the order they were created. All conditions of a policy must match.
 - **No match means `block`.**
+- **Policy name.** `name` is optional, up to 100 characters, and only for people: it does not have to be unique and never
+  changes a decision. Answers, `auditing.json`, `alerts.json` and the logs show it as `matched_policy_name`, next to the id in
+  `matched_policy`; it is `null` when the policy has no name.
 - **One spelling.** IP addresses and protocols are changed to a standard form before they are compared, so
   `::ffff:192.168.1.10` does not bypass a rule for `192.168.1.10`.
 - **Policies** are saved to a temporary file that then replaces `policies.json`. A crash never leaves half a file.

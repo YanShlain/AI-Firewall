@@ -7,7 +7,7 @@ Backend prototype of an AI-driven firewall. It checks submitted network connecti
 
 - v1: APIs, policy decisions, YAML config, `policies.json`, `auditing.json`, logs.
 - v2: random scores, alert above 0.8, 100 AI calls/s, unscored action, score reuse.
-- After v2: rejected requests audited, `alerts.json`, optional Claude scorer (`scorer: claude`).
+- After v2: rejected requests audited, `alerts.json`, optional Claude scorer (`scorer: claude`), optional policy `name`.
 - Dropped by the user: reload of connections after a restart, and the load script.
 
 Keep the suite under 50 tests and fast: no test waits for a timeout or starts a load.

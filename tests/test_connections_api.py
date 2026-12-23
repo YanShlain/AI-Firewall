@@ -33,7 +33,7 @@ JSON_TYPE = {"Content-Type": "application/json"}
 def test_example_brief_connection_is_blocked_and_readable(client: TestClient) -> None:
     """FR-3, FR-8, FR-4: decision for the brief's example; the score is null in v1."""
     # Given the brief's policy
-    policy = create_policy(client, "block", *BRIEF_CONDITIONS)
+    policy = create_policy(client, "block", *BRIEF_CONDITIONS, name=" Block web ")
     # When the brief's connection is posted
     result = post_connection(client)
     # Then it is blocked by that policy
@@ -43,6 +43,7 @@ def test_example_brief_connection_is_blocked_and_readable(client: TestClient) ->
         "decision": "block",
         "anomaly_score": 0.1,
         "matched_policy": policy["policy_id"],
+        "matched_policy_name": "Block web",
     }
     # And the next request can read the same decision with the request fields
     record = client.get(f"/connections/{result['connection_id']}")

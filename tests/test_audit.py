@@ -38,8 +38,8 @@ def test_example_one_connection_one_record_one_log_line(data_dir: Path) -> None:
         # Given three policies, of which the second and third match
         other = {"field": "protocol", "operator": "==", "value": "UDP"}
         policies = [
-            create_policy(client, "block", other),
-            create_policy(client, "alert", MATCH_ALL),
+            create_policy(client, "block", other, name="No UDP"),
+            create_policy(client, "alert", MATCH_ALL, name="Watch all"),
             create_policy(client, "allow", MATCH_ALL),
         ]
         # When one connection is posted
@@ -53,14 +53,17 @@ def test_example_one_connection_one_record_one_log_line(data_dir: Path) -> None:
         **result,
         "reason": "policy",
         "policies": [
-            {"policy_id": p["policy_id"], "action": p["action"], "matched": matched}
-            for p, matched in zip(policies, (False, True, True), strict=True)
+            {"policy_id": p["policy_id"], "name": name, "action": p["action"], "matched": matched}
+            for p, name, matched in zip(
+                policies, ("No UDP", "Watch all", None), (False, True, True), strict=True
+            )
         ],
     }
     assert result["decision"] == "alert"
     # A policy alert is in alerts.json too
     (alert,) = audit_lines(data_dir, "alerts.json")
     assert alert["connection_id"] == result["connection_id"]
+    assert alert["matched_policy_name"] == "Watch all"
     # And stdout has one JSON line for it
     (log,) = [entry for entry in log_lines(output) if entry["event"] == "connection_decided"]
     assert {"time", "level"} <= set(log)
@@ -68,6 +71,7 @@ def test_example_one_connection_one_record_one_log_line(data_dir: Path) -> None:
     assert log["decision"] == "alert"
     assert log["reason"] == "policy"
     assert log["matched_policy"] == result["matched_policy"]
+    assert log["matched_policy_name"] == "Watch all"
 
 
 def test_risk_fm10_audit_file_not_writable_at_startup(data_dir: Path) -> None:

@@ -47,7 +47,9 @@ class PolicyStore:
 
     def create(self, new: PolicyIn) -> Policy:
         """Raises OSError, with nothing changed, when the file cannot be written."""
-        policy = Policy(policy_id=str(uuid4()), conditions=new.conditions, action=new.action)
+        policy = Policy(
+            policy_id=str(uuid4()), name=new.name, conditions=new.conditions, action=new.action
+        )
         with self._lock:
             self._replace((*self._policies, policy))
         return policy

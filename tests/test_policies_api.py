@@ -31,6 +31,7 @@ def test_example_create_brief_policy(client: TestClient) -> None:
     assert str(uuid.UUID(body["policy_id"])) == body["policy_id"]
     assert body == {
         "policy_id": body["policy_id"],
+        "name": None,
         "conditions": BRIEF_CONDITIONS,
         "action": "block",
     }
@@ -86,6 +87,10 @@ INVALID_POLICIES: dict[str, object] = {
     "empty conditions": {"conditions": [], "action": "allow"},
     "action in another case": {**GOOD, "action": "Block"},
     "action drop": {**GOOD, "action": "drop"},
+    "blank name": {**GOOD, "name": "  "},
+    "long name": {**GOOD, "name": "x" * 101},
+    "number as name": {**GOOD, "name": 1},
+    "lone surrogate name": {**GOOD, "name": "\ud800"},
     "extra policy field": {**GOOD, "enabled": False},
     "extra condition field": {**GOOD, "conditions": [{**MATCH_ALL, "note": "x"}]},
     "second condition bad": {

@@ -92,6 +92,7 @@ async def submit_connection(body: ConnectionIn, request: Request) -> ConnectionD
         anomaly_score=score.value,
         decision=decision,
         matched_policy=evaluation.matched_policy,
+        matched_policy_name=evaluation.matched_policy_name,
     )
     stores.connections.add(record)
     entry = AuditEntry(record, reason, datetime.now(UTC), policies, evaluation.matched)
@@ -105,12 +106,14 @@ async def submit_connection(body: ConnectionIn, request: Request) -> ConnectionD
         reason=reason,
         anomaly_score=record.anomaly_score,
         matched_policy=record.matched_policy,
+        matched_policy_name=record.matched_policy_name,
     )
     return ConnectionDecision(
         connection_id=record.connection_id,
         decision=record.decision,
         anomaly_score=record.anomaly_score,
         matched_policy=record.matched_policy,
+        matched_policy_name=record.matched_policy_name,
     )
 
 

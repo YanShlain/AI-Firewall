@@ -112,6 +112,14 @@
     - Advantage: the brief's example works as written.
     - Disadvantage: needs a rule for duplicates.
 
+- **A policy can have a name** (asked by the user after v2).
+  - Chosen: optional `name`, returned as `matched_policy_name` next to the id.
+    - Advantage: the brief's request and older `policies.json` files still work, and `matched_policy` stays the id.
+    - Disadvantage: two policies can have the same name.
+  - Alternative: a required, unique name.
+    - Advantage: every record is readable.
+    - Disadvantage: the brief's own example would be rejected.
+
 - **Condition operators are `==`, `!=` and `in`** (FR-1, asked as Medium).
   - Chosen: these three.
     - Advantage: simple and useful.

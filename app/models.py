@@ -11,6 +11,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
     ValidationError,
     ValidationInfo,
     field_validator,
@@ -79,6 +80,7 @@ NORMALIZERS = {
     "protocol": normalize_protocol,
 }
 
+PolicyName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 IpAddress = Annotated[str, AfterValidator(normalize_ip)]
 
 
@@ -110,6 +112,7 @@ class PolicyIn(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     policy_id: object = Field(default=None, description="Ignored: the service makes the id")
+    name: PolicyName | None = None  # for people: not unique, never used in a decision
     conditions: Annotated[tuple[Condition, ...], Field(min_length=1)]
     action: Action
 
@@ -131,6 +134,7 @@ class ConnectionDecision(BaseModel):
     decision: Action
     anomaly_score: float | None
     matched_policy: str | None
+    matched_policy_name: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,6 +150,7 @@ class ConnectionRecord:
     anomaly_score: float | None
     decision: Action
     matched_policy: str | None
+    matched_policy_name: str | None
 
 
 def describe_errors(error: ValidationError) -> str:
