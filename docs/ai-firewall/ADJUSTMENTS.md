@@ -66,3 +66,10 @@ Every change after the first implementation: what changed, why it was needed, an
 
 - User: "set use_ai_score to false in config.yaml and push"
 - The delivered `config.yaml` has `use_ai_score: false`, so the service starts without a key.
+
+## First real Claude call (2026-12-23)
+
+- The user ran the service with `use_ai_score: true` and their own key. A connection from `203.0.113.7` to `10.0.0.5`, port 3389,
+  got the score 0.9 from Claude Haiku 5.5. The decision was `block`, because no policy matched.
+- This was one call by hand. Response time, cost and the quality of the scores were not measured. The automated tests still use a
+  fake answer.
