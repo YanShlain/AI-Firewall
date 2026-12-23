@@ -55,3 +55,9 @@ Every change after the first implementation: what changed, why it was needed, an
 - User: "set scorer to claude and timeout to 3000 in config.yaml. Make the AI scorer as optional. Add to config file use_ai_score: true/false. ANd when false user random option."
 - `use_ai_score: true` uses Claude, `false` uses random scores. `scorer` now only names the AI service, so `simulated` is gone.
 - `config.yaml` has `use_ai_score: true`, `scorer: claude` and `ai_timeout_ms: 3000`. Without a `config.yaml` the scores are random.
+
+## Request, response and exception logs (2026-12-23)
+
+- User: "Add logs when necessary explicitly for exception and when a new request is received and before the response is sent. On request dump the full request in DEBUG mode, for response add to it the final decision. If its allow add it as INFO"
+- `response_ready` replaces `connection_decided` and has the same fields. `allow` is INFO; `alert` and `block` are WARNING (our choice).
+- New setting `log_level` (`info` by default, or `debug`). One new test.

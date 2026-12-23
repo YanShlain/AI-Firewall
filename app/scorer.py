@@ -100,13 +100,15 @@ class Scorer:
             async with asyncio.timeout(self._settings.ai_timeout_ms / 1000):
                 value = await self._model(connection)
         except TimeoutError:
-            return self._no_score("unscored_timeout")
+            waited = f"no answer in {self._settings.ai_timeout_ms} ms"
+            return self._no_score("unscored_timeout", waited)
         except Exception as error:
             return self._no_score("unscored_error", f"{type(error).__name__}: {error}"[:300])
         return Score(value) if 0 <= value <= 1 else self._no_score("unscored_error")
 
     def _no_score(self, problem: Problem, error: str | None = None) -> Score:
         """At most one warning per second, so an overload does not flood the log."""
+        logs.debug("connection_unscored", reason=problem, error=error)  # every one
         self._unscored += 1
         now = self._clock()
         if now - self._last_warning >= 1.0:

@@ -6,7 +6,6 @@ from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
 
-from app import logs
 from app.audit import AuditEntry, AuditLog
 from app.config import Settings
 from app.connections import ConnectionStore
@@ -99,15 +98,15 @@ async def submit_connection(body: ConnectionIn, request: Request) -> ConnectionD
     stores.audit.add(entry)
     if decision == "alert":
         stores.alerts.add(entry)
-    logs.info(
-        "connection_decided",
-        connection_id=record.connection_id,
-        decision=record.decision,
-        reason=reason,
-        anomaly_score=record.anomaly_score,
-        matched_policy=record.matched_policy,
-        matched_policy_name=record.matched_policy_name,
-    )
+    # Logged with the response, see RequestLogMiddleware.
+    request.state.decided = {
+        "connection_id": record.connection_id,
+        "decision": record.decision,
+        "reason": reason,
+        "anomaly_score": record.anomaly_score,
+        "matched_policy": record.matched_policy,
+        "matched_policy_name": record.matched_policy_name,
+    }
     return ConnectionDecision(
         connection_id=record.connection_id,
         decision=record.decision,

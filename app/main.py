@@ -21,6 +21,7 @@ from app.claude_model import claude_model, connect
 from app.config import ConfigError, Settings, data_dir, load_settings
 from app.connections import ConnectionStore
 from app.policies import PolicyFileError, PolicyStore
+from app.request_log import RequestLogMiddleware, log_full_request
 from app.scorer import Model, Scorer, simulated_model
 
 MAX_BODY_BYTES = 65_536
@@ -28,6 +29,12 @@ BODY_TIMEOUT_SECONDS = 10
 
 
 def _audit_rejection(scope: Scope, status: int, errors: object, body: bytes) -> None:
+    logs.warning(
+        "request_rejected",
+        request_id=scope["state"]["request_id"],
+        status=status,
+        errors=errors,
+    )
     stores: Stores = scope["app"].state.stores
     stores.audit.add(
         RejectedRequest(scope["method"], scope["path"], status, errors, body, datetime.now(UTC))
@@ -52,6 +59,7 @@ class BodyLimitMiddleware:
                 while more:
                     message = await receive()
                     if message["type"] == "http.disconnect":
+                        logs.warning("client_disconnected", request_id=scope["state"]["request_id"])
                         return
                     # Count the received bytes: Content-Length can be missing or wrong (FM-4).
                     body += message.get("body", b"")
@@ -72,7 +80,8 @@ class BodyLimitMiddleware:
             await late(scope, receive, send)
             return
 
-        scope.setdefault("state", {})["body"] = bytes(body)  # for the audit of a 422
+        scope["state"]["body"] = bytes(body)  # for the audit of a 422
+        log_full_request(scope, bytes(body))
         delivered = False
 
         async def replay() -> Message:
@@ -112,6 +121,7 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
         logs.setup_logging()
         try:
             active = settings if settings is not None else load_settings(Path("config.yaml"))
+            logs.set_level(active.log_level)
             data_dir().mkdir(parents=True, exist_ok=True)
             policies = PolicyStore(active.policies_path)
             scoring = model or (
@@ -135,6 +145,7 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
 
     app = FastAPI(title="AI-Firewall", lifespan=lifespan)
     app.add_middleware(BodyLimitMiddleware)
+    app.add_middleware(RequestLogMiddleware)  # added last, so it is the outer one
     app.add_exception_handler(RequestValidationError, _invalid_request)
     app.add_exception_handler(HTTPException, _http_error)
     app.include_router(router)

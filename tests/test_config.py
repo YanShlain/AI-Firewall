@@ -20,6 +20,7 @@ DEFAULTS = {
     "policies_file": "policies.json",
     "audit_file": "auditing.json",
     "alerts_file": "alerts.json",
+    "log_level": "info",
     "use_ai_score": False,
     "scorer": "claude",
     "ai_model": "claude-haiku-5-5",

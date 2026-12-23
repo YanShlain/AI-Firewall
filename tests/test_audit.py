@@ -21,6 +21,8 @@ from conftest import (
     wait_until,
 )
 
+from app.config import Settings
+
 pytestmark = pytest.mark.audit
 
 
@@ -65,13 +67,47 @@ def test_example_one_connection_one_record_one_log_line(data_dir: Path) -> None:
     assert alert["connection_id"] == result["connection_id"]
     assert alert["matched_policy_name"] == "Watch all"
     # And stdout has one JSON line for it
-    (log,) = [entry for entry in log_lines(output) if entry["event"] == "connection_decided"]
-    assert {"time", "level"} <= set(log)
+    (log,) = [entry for entry in log_lines(output) if "decision" in entry]
+    assert {"time", "request_id", "duration_ms"} <= set(log)
+    assert (log["event"], log["level"], log["status"]) == ("response_ready", "warning", 200)
     assert log["connection_id"] == result["connection_id"]
     assert log["decision"] == "alert"
     assert log["reason"] == "policy"
     assert log["matched_policy"] == result["matched_policy"]
     assert log["matched_policy_name"] == "Watch all"
+
+
+def test_example_debug_shows_the_request_and_a_failure_is_logged(
+    data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """FR-10: received, full request, response with the decision; then an unhandled exception."""
+
+    def broken(*_: object) -> None:
+        raise RuntimeError("bug")
+
+    output = StringIO()
+    debug = Settings(log_level="debug")
+    with redirect_stdout(output), running_app(data_dir, settings=debug) as client:
+        create_policy(client, "allow", MATCH_ALL)
+        client.headers["Authorization"] = "Bearer secret"
+        post_connection(client)
+        monkeypatch.setattr("app.api.decide", broken)
+        assert client.post("/connections", json=BRIEF_CONNECTION).status_code == 500
+    lines = [entry for entry in log_lines(output) if entry.get("path") == "/connections"]
+    assert [(entry["event"], entry["level"]) for entry in lines] == [
+        ("request_received", "info"),
+        ("request_dump", "debug"),
+        ("response_ready", "info"),
+        ("request_received", "info"),
+        ("request_dump", "debug"),
+        ("unhandled_exception", "error"),
+        ("response_ready", "error"),
+    ]
+    assert json.loads(lines[1]["body"]) == BRIEF_CONNECTION
+    assert lines[2]["decision"] == "allow"
+    assert len({entry["request_id"] for entry in lines[:3]}) == 1
+    assert "RuntimeError: bug" in lines[5]["traceback"]
+    assert "secret" not in output.getvalue()
 
 
 def test_risk_fm10_audit_file_not_writable_at_startup(data_dir: Path) -> None:

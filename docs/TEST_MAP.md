@@ -15,7 +15,7 @@ Which tests prove each requirement and failure mode. Run one feature with `uv ru
 | FR-7 | scoring | `test_example_only_a_score_above_the_threshold_alerts`, `test_edge_high_score_never_weakens_a_block` |
 | FR-8 | connections | `test_example_brief_connection_is_blocked_and_readable`, `test_risk_fm15_unknown_connection_id_is_404`, `test_risk_fm16_clean_stop_loses_no_decision` |
 | FR-9 | scoring, connections | `test_risk_at_most_100_ai_calls_in_any_second`, `test_risk_fm12_many_requests_at_once` |
-| FR-10 | audit | `test_example_one_connection_one_record_one_log_line`, (slow test removed) |
+| FR-10 | audit | `test_example_one_connection_one_record_one_log_line`, `test_example_debug_shows_the_request_and_a_failure_is_logged`, (slow test removed) |
 | FR-11 | delivery | `test_example_readme_has_run_steps_and_examples` |
 | FR-12 | audit | `test_example_one_connection_one_record_one_log_line`, (slow test removed), `test_risk_fm10_audit_file_not_writable_at_startup`, `test_risk_fm10_cut_last_line_is_kept_apart`, `test_risk_fm11_failed_write_is_not_doubled`, `test_risk_fm12_many_requests_at_once`, `test_risk_fm16_clean_stop_loses_no_decision` |
 | FR-13 | config | `test_example_settings_are_read_at_startup_only`, `test_edge_missing_or_empty_config_uses_defaults`, (slow test removed) |

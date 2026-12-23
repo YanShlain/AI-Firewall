@@ -24,6 +24,7 @@ class Settings(BaseModel):
     policies_file: Annotated[str, Field(min_length=1)] = "policies.json"
     audit_file: Annotated[str, Field(min_length=1)] = "auditing.json"
     alerts_file: Annotated[str, Field(min_length=1)] = "alerts.json"
+    log_level: Literal["info", "debug"] = "info"
     use_ai_score: bool = False
     scorer: Literal["claude"] = "claude"
     ai_model: Annotated[str, Field(min_length=1)] = "claude-haiku-5-5"

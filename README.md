@@ -117,7 +117,10 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 - **Alerts**, from a policy, a high score or `unscored_action`, are stored in `alerts.json` too, with the same line as in
   `auditing.json`. If only `alerts.json` cannot be written, decisions go on and the alerts wait in memory.
 - **JSON files, no database.** One process on one machine is enough for this prototype.
-- **Logs** are JSON lines on stdout, one per decision.
+- **Logs** are JSON lines on stdout. Each request has a `request_received` line and, just before the answer is sent, a
+  `response_ready` line with the status, the time and the final decision, tied by `request_id`. The level is INFO for `allow`,
+  WARNING for `alert`, `block` and refused requests, and ERROR for a failure. Unhandled exceptions are logged with the traceback.
+  `log_level: debug` in `config.yaml` also logs each full request (secret headers hidden) and each connection without a score.
 
 ## Anomaly scoring
 

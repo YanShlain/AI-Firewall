@@ -35,10 +35,27 @@ def setup_logging() -> None:
         logger.handlers = [handler]
         logger.setLevel(logging.INFO)
         logger.propagate = False
-    # connection_decided already says what happened, so the access log is off.
+    # request_received and response_ready already say what happened, so the access log is off.
     access = logging.getLogger("uvicorn.access")
     access.handlers = []
     access.propagate = False
+
+
+def set_level(level: str) -> None:
+    """From config.yaml. Only for the app: uvicorn stays at INFO."""
+    _log.setLevel(level.upper())
+
+
+def debug_enabled() -> bool:
+    return _log.isEnabledFor(logging.DEBUG)
+
+
+def log(level: int, event: str, **data: object) -> None:
+    _log.log(level, event, extra={"data": data})
+
+
+def debug(event: str, **data: object) -> None:
+    _log.debug(event, extra={"data": data})
 
 
 def info(event: str, **data: object) -> None:
@@ -51,3 +68,9 @@ def warning(event: str, **data: object) -> None:
 
 def error(event: str, **data: object) -> None:
     _log.error(event, extra={"data": data})
+
+
+def exception(event: str, cause: Exception, **data: object) -> None:
+    """ERROR with the traceback."""
+    data["error"] = f"{type(cause).__name__}: {cause}"
+    _log.error(event, exc_info=cause, extra={"data": data})
