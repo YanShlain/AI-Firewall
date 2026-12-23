@@ -10,6 +10,14 @@ audit_file: auditing.json
 # Where each alert is stored too, in the same format.
 alerts_file: alerts.json
 
+# Where scores come from: simulated (random, no key needed) or claude (Anthropic's API).
+# claude needs the environment variable ANTHROPIC_API_KEY, and ai_timeout_ms of about 3000.
+# Never write the key in this file.
+scorer: simulated
+
+# Claude model, only used by scorer: claude.
+ai_model: claude-haiku-5-5
+
 # Highest number of AI scoring calls per second.
 ai_calls_per_second: 100
 

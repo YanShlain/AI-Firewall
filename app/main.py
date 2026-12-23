@@ -17,6 +17,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app import logs
 from app.api import Stores, router
 from app.audit import AuditLog, RejectedRequest
+from app.claude_model import claude_model, connect
 from app.config import ConfigError, Settings, data_dir, load_settings
 from app.connections import ConnectionStore
 from app.policies import PolicyFileError, PolicyStore
@@ -103,7 +104,9 @@ async def _http_error(request: Request, error: Exception) -> Response:
     return await http_exception_handler(request, error)
 
 
-def create_app(settings: Settings | None = None, model: Model = simulated_model) -> FastAPI:
+def create_app(settings: Settings | None = None, model: Model | None = None) -> FastAPI:
+    """Without a model, the setting `scorer` chooses it."""
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logs.setup_logging()
@@ -111,6 +114,11 @@ def create_app(settings: Settings | None = None, model: Model = simulated_model)
             active = settings if settings is not None else load_settings(Path("config.yaml"))
             data_dir().mkdir(parents=True, exist_ok=True)
             policies = PolicyStore(active.policies_path)
+            scoring = model or (
+                claude_model(connect(), active.ai_model)
+                if active.scorer == "claude"
+                else simulated_model
+            )
         except (ConfigError, PolicyFileError, OSError) as error:
             logs.error("startup_failed", error=str(error))
             raise
@@ -119,7 +127,7 @@ def create_app(settings: Settings | None = None, model: Model = simulated_model)
         await audit.start()
         await alerts.start()
         app.state.stores = Stores(
-            active, Scorer(active, model), policies, ConnectionStore(), audit, alerts
+            active, Scorer(active, scoring), policies, ConnectionStore(), audit, alerts
         )
         try:
             yield

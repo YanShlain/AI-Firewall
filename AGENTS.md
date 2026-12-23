@@ -7,6 +7,7 @@ Backend prototype of an AI-driven firewall. It checks submitted network connecti
 
 - v1: APIs, policy decisions, YAML config, `policies.json`, `auditing.json`, logs.
 - v2: random scores, alert above 0.8, 100 AI calls/s, unscored action, score reuse.
+- After v2: rejected requests audited, `alerts.json`, optional Claude scorer (`scorer: claude`).
 - Dropped by the user: reload of connections after a restart, and the load script.
 
 Keep the suite under 50 tests and fast: no test waits for a timeout or starts a load.
@@ -39,6 +40,7 @@ Python 3.12+, FastAPI, pydantic, PyYAML, uv, pytest. JSON files, no database, no
 - The storage layer enforces the invariants: one lock around each policy change, atomic file replace, one audit writer. Never check first and
   write later without the lock.
 - All input is validated on the server. Bad input gets 422, never 500.
+- Secrets come from environment variables only, never from `config.yaml`, code or logs. Tests never call the real AI.
 - `POST /connections` does not access files.
 - When in doubt, fail closed: `block`.
 - Tests are acceptance criteria. Do not weaken, skip or delete them to make code pass.

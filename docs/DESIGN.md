@@ -120,13 +120,21 @@
     - Advantage: closer to real firewall rules.
     - Disadvantage: more validation and tests.
 
-- **The anomaly score is random** (FR-4, asked as Medium).
+- **The anomaly score is random by default** (FR-4, asked as Medium).
   - Chosen: simulated random score.
     - Advantage: no keys or cost; the brief recommends it.
     - Disadvantage: the score says nothing about the connection.
   - Alternative: a real external AI service.
     - Advantage: real integration.
     - Disadvantage: slow, costs money, lower limits.
+
+- **Claude can give the score** (brief: optional external AI, asked by the user after v2).
+  - Chosen: the setting `scorer: claude`, with Claude Haiku 5.5 and the key from `ANTHROPIC_API_KEY`; simulated stays the default.
+    - Advantage: a score that depends on the connection, and the service still runs without a key.
+    - Disadvantage: slower, billed per call, and IP addresses leave the machine.
+  - Alternative: Claude always.
+    - Advantage: one scorer.
+    - Disadvantage: nobody can run the service without a key.
 
 - **JSON files, no database** (FR-1, FR-8, NFR-4, raised by the user on the plan).
   - Chosen: policies in `policies.json`; connections in memory, saved only in `auditing.json`, written in batches.

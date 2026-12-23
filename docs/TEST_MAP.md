@@ -9,7 +9,7 @@ Which tests prove each requirement and failure mode. Run one feature with `uv ru
 | FR-1 | policies | `test_example_create_brief_policy`, `test_edge_client_policy_id_is_ignored`, `test_edge_operators_and_spellings`, `test_edge_missing_or_empty_config_uses_defaults`, (slow test removed), `test_risk_fm3_policies_survive_a_restart_in_order`, `test_risk_fm7_invalid_policy_is_rejected`, `test_risk_fm14_failed_save_changes_nothing` |
 | FR-2 | policies | `test_example_list_and_get_in_insertion_order`, `test_example_delete_policy`, `test_risk_fm3_policies_survive_a_restart_in_order`, `test_risk_fm12_many_requests_at_once`, `test_risk_fm13_parallel_changes_lose_nothing`, `test_risk_fm14_failed_save_changes_nothing`, `test_risk_fm15_unknown_policy_id_is_404` |
 | FR-3 | connections | `test_example_brief_connection_is_blocked_and_readable`, `test_edge_no_match_is_blocked`, `test_risk_fm7_invalid_connection_is_rejected` |
-| FR-4 | scoring | `test_example_score_is_reused_for_60_seconds`, `test_example_random_scores_are_mostly_low`, `test_risk_unscored_connection_gets_the_configured_action` (the timeout is not tested) |
+| FR-4 | scoring | `test_example_score_is_reused_for_60_seconds`, `test_example_random_scores_are_mostly_low`, `test_risk_unscored_connection_gets_the_configured_action` (the timeout is not tested); Claude: `tests/test_claude_model.py` with a fake answer |
 | FR-5 | engine | `test_example_first_matching_policy_decides`, `test_edge_policy_needs_all_conditions`, `test_edge_operators_and_spellings`, `test_risk_fm8_other_spelling_does_not_bypass_block` |
 | FR-6 | engine | `test_edge_no_match_is_blocked` |
 | FR-7 | scoring | `test_example_only_a_score_above_the_threshold_alerts`, `test_edge_high_score_never_weakens_a_block` |

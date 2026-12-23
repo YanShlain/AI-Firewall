@@ -1,4 +1,4 @@
-"""Anomaly scores from a simulated AI service, within its limit of calls per second."""
+"""Anomaly scores from an AI service, within its limit of calls per second."""
 
 import asyncio
 import random
@@ -101,15 +101,20 @@ class Scorer:
                 value = await self._model(connection)
         except TimeoutError:
             return self._no_score("unscored_timeout")
-        except Exception:
-            return self._no_score("unscored_error")
+        except Exception as error:
+            return self._no_score("unscored_error", f"{type(error).__name__}: {error}"[:300])
         return Score(value) if 0 <= value <= 1 else self._no_score("unscored_error")
 
-    def _no_score(self, problem: Problem) -> Score:
+    def _no_score(self, problem: Problem, error: str | None = None) -> Score:
         """At most one warning per second, so an overload does not flood the log."""
         self._unscored += 1
         now = self._clock()
         if now - self._last_warning >= 1.0:
-            logs.warning("no_anomaly_score", reason=problem, since_last_warning=self._unscored)
+            logs.warning(
+                "no_anomaly_score",
+                reason=problem,
+                error=error,
+                since_last_warning=self._unscored,
+            )
             self._last_warning, self._unscored = now, 0
         return Score(None, problem)

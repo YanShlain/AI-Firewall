@@ -35,3 +35,10 @@ Every change after the first implementation: what changed, why it was needed, an
 
 - User: "My bad, roll it bacl"
 - The first matching policy in insertion order decides again, as in the brief and FR-5. `alerts.json` stays.
+
+## Claude as an optional scorer (2026-12-23)
+
+- User: "Add the AI using my claudcode subscription. API key is in environment variable."
+- New settings `scorer` (`simulated` by default, or `claude`) and `ai_model`. The key comes from `ANTHROPIC_API_KEY`.
+- A missing key stops the start. A failed or refused call gives `unscored_action`, and the log now says why.
+- Three new tests use a fake HTTP answer. The real API was not called: no key was available during the work.

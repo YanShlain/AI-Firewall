@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -24,6 +24,8 @@ class Settings(BaseModel):
     policies_file: Annotated[str, Field(min_length=1)] = "policies.json"
     audit_file: Annotated[str, Field(min_length=1)] = "auditing.json"
     alerts_file: Annotated[str, Field(min_length=1)] = "alerts.json"
+    scorer: Literal["simulated", "claude"] = "simulated"
+    ai_model: Annotated[str, Field(min_length=1)] = "claude-haiku-5-5"
     ai_calls_per_second: Annotated[int, Field(ge=1)] = 100
     ai_timeout_ms: Annotated[int, Field(ge=1)] = 100
     score_reuse_seconds: Annotated[int, Field(ge=0)] = 60

@@ -3,7 +3,7 @@
 Backend prototype of an AI-driven firewall. You store ordered security policies, submit network connections, and get
 `allow`, `alert` or `block` for each one. Every decision is written to an audit file.
 
-Each connection also gets an anomaly score from a simulated AI service.
+Each connection also gets an anomaly score from an AI service: simulated by default, or Claude.
 
 ## How to run
 
@@ -92,6 +92,7 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 | `app/models.py` | Shapes and validation |
 | `app/engine.py` | The decision rules, as pure functions |
 | `app/scorer.py` | Anomaly scores: simulated AI, call limit, timeout, reuse |
+| `app/claude_model.py` | Anomaly scores from Claude |
 | `app/policies.py` | Policies in memory and in `policies.json` |
 | `app/connections.py` | Connections in memory |
 | `app/audit.py` | Writes `auditing.json` and `alerts.json` |
@@ -113,9 +114,28 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 
 ## Anomaly scoring
 
-The AI service is simulated: a random score from 0 to 1, mostly low, about 5% above 0.8, after 20-50 ms. The score says
-nothing about the connection itself. A real model can replace `simulated_model` in `app/scorer.py`: it is one async function
-from a connection to a number.
+By default the AI service is simulated: a random score from 0 to 1, mostly low, about 5% above 0.8, after 20-50 ms. The score says
+nothing about the connection itself. Another model can be added as one async function from a connection to a number.
+
+### Claude as the AI service (optional)
+
+1. Create an API key at https://platform.claude.com/keys/api-keys and set it as the environment variable
+   `ANTHROPIC_API_KEY`. The app never stores or logs it. A sign-in with `ant auth login` works too
+   (ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart).
+2. In `config.yaml`, set `scorer: claude` and `ai_timeout_ms: 3000`.
+3. Restart. Without a key the service refuses to start.
+
+Why Claude Haiku 5.5: the task is a short classification repeated many times, so a small, fast and cheap model fits. The answer
+is forced into a schema with one number. `ai_model` changes the model.
+
+What it costs you:
+
+- A new connection waits for Claude, so it takes far longer than with the simulated scorer. Reused scores stay fast.
+- Each call is billed, and the account's own rate limit can be lower than `ai_calls_per_second`.
+- The IP addresses, port and protocol are sent to Anthropic.
+- One connection alone says little about an attack. The score is a judgement of address, port and protocol, not a
+  measurement.
+- No automatic retry: a failed call gives `unscored_action`, and the log line `no_anomaly_score` says why.
 
 How the score changes the decision, first rule that applies:
 
@@ -141,7 +161,7 @@ The `reason` in `auditing.json` says why there is no score: `unscored_over_limit
   batched audit writes, limited AI calls), but no load test was run.
 - If most connections at peak are different, about 90% get no score and are blocked by default. `unscored_action: alert`
   lets them through with an alert, but also those that no policy allows.
-- The simulated score is random, so the alerts have no meaning.
+- The simulated score is random, so its alerts have no meaning.
 - After a restart, older connections are not found by `GET /connections/{id}`. Their lines stay in `auditing.json`, so
   loading them at startup would be the next step.
 - `policy_id` is always generated. An id sent by the client is ignored, so the brief's `P-002` is not returned.
