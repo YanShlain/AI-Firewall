@@ -130,12 +130,21 @@ def wait_for_audit(data_dir: Path, count: int, name: str = "auditing.json") -> l
     return audit_lines(data_dir, name)
 
 
+def decided_ids(data_dir: Path, last: str) -> list[str]:
+    """Ids of the decided connections, in order, once the last one is in the audit file."""
+
+    def ids() -> list[str]:
+        return [x["connection_id"] for x in audit_lines(data_dir) if x["decision"] != "rejected"]
+
+    wait_until(lambda: last in ids(), "the audit line of the last connection")
+    return ids()
+
+
 def assert_only_next_connection_is_audited(client: TestClient, data_dir: Path, before: int) -> None:
-    """The audit file is in order, so when a new connection's line arrives, any line that an
-    earlier rejected request had left would be there too."""
+    """No rejected request got a decision. The audit file is in order, so when a new connection's
+    line arrives, any decision that an earlier request had left would be there too."""
     marker = post_connection(client)
-    lines = wait_for_audit(data_dir, before + 1)
-    assert [line["connection_id"] for line in lines[before:]] == [marker["connection_id"]]
+    assert decided_ids(data_dir, marker["connection_id"])[before:] == [marker["connection_id"]]
 
 
 def free_port() -> int:

@@ -16,3 +16,10 @@ Every change after the first implementation: what changed, why it was needed, an
 - v2 follows the approved requirements FR-4, FR-7, FR-9 and FR-13. `scripts/load.py` is left out, so NFR-1 and NFR-3 are not measured.
 - `design.md`, `workplan.md` and `tests.md` describe v1 only. The v2 design is in the README, its tests in `tests/test_scorer.py`.
 - 44 tests in about 6 s. No separate code review.
+
+## Rejected requests are audited (2026-12-23)
+
+- User: "You should store invalid request you rejects to auditing file too"
+- `auditing.json` gets a line with `"decision": "rejected"` for each 422, 413 and 408, with the errors and up to 2,000 bytes
+  of the body. This changes scenario 28 of design.md, which said that a rejected request leaves no audit line.
+- The tests of rejected requests now check that no decision was recorded, and one new test checks the new lines.

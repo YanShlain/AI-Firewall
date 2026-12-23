@@ -4,6 +4,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
@@ -15,7 +16,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import logs
 from app.api import Stores, router
-from app.audit import AuditLog
+from app.audit import AuditLog, RejectedRequest
 from app.config import ConfigError, Settings, data_dir, load_settings
 from app.connections import ConnectionStore
 from app.policies import PolicyFileError, PolicyStore
@@ -23,6 +24,13 @@ from app.scorer import Model, Scorer, simulated_model
 
 MAX_BODY_BYTES = 65_536
 BODY_TIMEOUT_SECONDS = 10
+
+
+def _audit_rejection(scope: Scope, status: int, errors: object, body: bytes) -> None:
+    stores: Stores = scope["app"].state.stores
+    stores.audit.add(
+        RejectedRequest(scope["method"], scope["path"], status, errors, body, datetime.now(UTC))
+    )
 
 
 class BodyLimitMiddleware:
@@ -48,18 +56,22 @@ class BodyLimitMiddleware:
                     body += message.get("body", b"")
                     if len(body) > MAX_BODY_BYTES:
                         too_large = f"Request body is larger than {MAX_BODY_BYTES} bytes"
+                        _audit_rejection(scope, 413, too_large, bytes(body))
                         await JSONResponse({"detail": too_large}, 413)(scope, receive, send)
                         return
                     more = message.get("more_body", False)
         except TimeoutError:
+            too_slow = "Request body was not received in time"
+            _audit_rejection(scope, 408, too_slow, bytes(body))
             late = JSONResponse(
-                {"detail": "Request body was not received in time"},
+                {"detail": too_slow},
                 408,
                 headers={"Connection": "close"},
             )
             await late(scope, receive, send)
             return
 
+        scope.setdefault("state", {})["body"] = bytes(body)  # for the audit of a 422
         delivered = False
 
         async def replay() -> Message:
@@ -72,10 +84,11 @@ class BodyLimitMiddleware:
         await self._app(scope, replay, send)
 
 
-async def _invalid_request(_: Request, error: Exception) -> Response:
+async def _invalid_request(request: Request, error: Exception) -> Response:
     """422 without the rejected input. ASCII-escaped, so a lone surrogate is not a 500 (FM-6)."""
     assert isinstance(error, RequestValidationError)
     detail = [{key: item[key] for key in ("loc", "msg", "type")} for item in error.errors()]
+    _audit_rejection(request.scope, 422, detail, request.state.body)
     return Response(json.dumps({"detail": detail}), 422, media_type="application/json")
 
 
@@ -84,7 +97,9 @@ async def _http_error(request: Request, error: Exception) -> Response:
     if error.status_code == 400:
         # FastAPI's answer to a body it cannot parse for a reason other than plain bad JSON:
         # invalid UTF-8, very deep nesting, a huge integer (FM-6).
-        return JSONResponse({"detail": "Request body is not valid JSON"}, 422)
+        not_json = "Request body is not valid JSON"
+        _audit_rejection(request.scope, 422, not_json, request.state.body)
+        return JSONResponse({"detail": not_json}, 422)
     return await http_exception_handler(request, error)
 
 

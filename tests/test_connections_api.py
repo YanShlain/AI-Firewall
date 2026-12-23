@@ -18,6 +18,7 @@ from conftest import (
     assert_only_next_connection_is_audited,
     audit_lines,
     create_policy,
+    decided_ids,
     list_policies,
     post_connection,
     wait_for_audit,
@@ -136,8 +137,11 @@ def test_risk_fm4_body_over_limit_is_413(live_server: LiveServer) -> None:
         assert http.get("/policies").json() == []
         accepted = http.post("/connections", json=BRIEF_CONNECTION)
         assert accepted.status_code == 200
-    lines = wait_for_audit(live_server.data_dir, before + 1)
-    assert [x["connection_id"] for x in lines[before:]] == [accepted.json()["connection_id"]]
+    accepted_id = accepted.json()["connection_id"]
+    decided_ids(live_server.data_dir, accepted_id)
+    *rejected, decided = audit_lines(live_server.data_dir)[before:]
+    assert [(x["decision"], x["status"]) for x in rejected] == [("rejected", 413)] * 4
+    assert decided["connection_id"] == accepted_id
 
 
 @pytest.mark.hostile

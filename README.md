@@ -104,6 +104,8 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 - **Policies** are saved to a temporary file that then replaces `policies.json`. A crash never leaves half a file.
 - **Audit** lines are written in batches every 200 ms, so a request never waits for the disk. When the file cannot be
   written, the decisions wait in memory and every connection gets `block` until writing works again.
+- **Rejected requests** (422 invalid, 413 too large, 408 too slow) are in the audit too, for connections and policies:
+  `"decision": "rejected"` with the errors and the first 2,000 bytes of the body.
 - **JSON files, no database.** One process on one machine is enough for this prototype.
 - **Logs** are JSON lines on stdout, one per decision.
 
@@ -143,7 +145,8 @@ The `reason` in `auditing.json` says why there is no score: `unscored_over_limit
 - `policy_id` is always generated. An id sent by the client is ignored, so the brief's `P-002` is not returned.
 - No authentication. For this reason the service listens on `127.0.0.1` only.
 - One process only: policies, connections, scores and the AI limit are kept in its memory.
-- Memory and `auditing.json` grow with every connection; nothing is deleted automatically.
+- Memory grows with every connection, and `auditing.json` with every connection and rejected request; nothing is deleted
+  automatically.
 - A crash can lose the decisions of about the last 200 ms.
 - Not covered by an automated test, to keep the suite fast: refusing to start with a broken `config.yaml` or
   `policies.json`, the 10 s limit for receiving a body, an audit file that fails while running, and the AI timeout.

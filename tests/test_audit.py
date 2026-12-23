@@ -116,3 +116,22 @@ def test_risk_fm11_failed_write_is_not_doubled(
         wait_until(failed.is_set, "the failed write")
         wait_until(lambda: len(audit_lines(data_dir)) >= 4, "the second try")
     assert [line["connection_id"] for line in audit_lines(data_dir)] == posted
+
+
+def test_example_rejected_requests_are_audited(data_dir: Path) -> None:
+    """FR-12: an invalid connection, an invalid policy and a body that is not JSON each get a line
+    with the reason and what was sent."""
+    invalid = {**BRIEF_CONNECTION, "destination_port": 0}
+    with running_app(data_dir) as client:
+        client.post("/connections", json=invalid)
+        client.post("/policies", json={"conditions": [], "action": "allow"})
+        client.post("/connections", content=b"\xff" * 3_000)
+        client.get("/connections/unknown")  # nothing invalid was submitted: not recorded
+    first, second, third = audit_lines(data_dir)
+    assert (first["decision"], first["status"]) == ("rejected", 422)
+    assert (first["method"], first["path"]) == ("POST", "/connections")
+    assert first["errors"][0]["loc"] == ["body", "destination_port"]
+    assert json.loads(first["body"]) == invalid
+    assert first["body_truncated"] is False
+    assert second["path"] == "/policies"
+    assert (len(third["body"]), third["body_truncated"]) == (2_000, True)
