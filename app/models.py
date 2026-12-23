@@ -112,7 +112,7 @@ class PolicyIn(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     policy_id: object = Field(default=None, description="Ignored: the service makes the id")
-    name: PolicyName | None = None  # for people: not unique, never used in a decision
+    name: PolicyName | None = None  # for people: never used in a decision
     conditions: Annotated[tuple[Condition, ...], Field(min_length=1)]
     action: Action
 

@@ -133,7 +133,8 @@ def test_risk_fm7_invalid_policy_is_rejected(client: TestClient) -> None:
 
 
 def test_risk_fm13_parallel_changes_lose_nothing(client: TestClient, data_dir: Path) -> None:
-    """FM-13, FR-2: 50 creates at once, then 25 deletes and 25 creates at once."""
+    """FM-13, FR-2: 50 creates at once, then 25 deletes and 25 creates at once. Of 10 creates at
+    once with one name, one is stored; the name is free again after a delete."""
 
     def create(_: int) -> Json:
         return create_policy(client, "block", MATCH_ALL)
@@ -154,6 +155,14 @@ def test_risk_fm13_parallel_changes_lose_nothing(client: TestClient, data_dir: P
     assert len(remaining) == 50
     assert {p["policy_id"] for p in remaining} == {p["policy_id"] for p in created[25:]}
     assert json.loads((data_dir / "policies.json").read_bytes()) == remaining
+
+    named = {"name": "Web", "conditions": [MATCH_ALL], "action": "allow"}
+    with ThreadPoolExecutor(10) as pool:
+        answers = list(pool.map(lambda _: client.post("/policies", json=named), range(10)))
+    assert sorted(answer.status_code for answer in answers) == [201] + [409] * 9
+    assert len(list_policies(client)) == 51
+    assert delete(list_policies(client)[-1]) == 204
+    create_policy(client, "allow", MATCH_ALL, name="Web")
 
 
 def test_risk_fm14_failed_save_changes_nothing(

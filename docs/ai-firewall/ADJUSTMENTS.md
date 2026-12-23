@@ -73,3 +73,10 @@ Every change after the first implementation: what changed, why it was needed, an
   got the score 0.9 from Claude Haiku 5.5. The decision was `block`, because no policy matched.
 - This was one call by hand. Response time, cost and the quality of the scores were not measured. The automated tests still use a
   fake answer.
+
+## Policy names are not used twice (2026-12-23)
+
+- User: "Block policy with the same name from creation"
+- A new policy with a name that another policy has gets 409, and a `rejected` line in `auditing.json`. The comparison is exact,
+  after spaces around the name are removed. Policies without a name are not limited, and a deleted name can be used again.
+- A `policies.json` that already has the same name twice still loads. Two existing tests were extended.

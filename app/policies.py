@@ -32,6 +32,10 @@ def _load(path: Path) -> tuple[Policy, ...]:
     return policies
 
 
+class DuplicateNameError(Exception):
+    """Another policy already has this name."""
+
+
 class PolicyStore:
     def __init__(self, path: Path) -> None:
         self._path = path
@@ -46,11 +50,13 @@ class PolicyStore:
         return next((p for p in self._policies if p.policy_id == policy_id), None)
 
     def create(self, new: PolicyIn) -> Policy:
-        """Raises OSError, with nothing changed, when the file cannot be written."""
+        """Raises DuplicateNameError, or OSError when the save fails. Then nothing is changed."""
         policy = Policy(
             policy_id=str(uuid4()), name=new.name, conditions=new.conditions, action=new.action
         )
         with self._lock:
+            if new.name is not None and any(p.name == new.name for p in self._policies):
+                raise DuplicateNameError
             self._replace((*self._policies, policy))
         return policy
 

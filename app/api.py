@@ -11,7 +11,7 @@ from app.config import Settings
 from app.connections import ConnectionStore
 from app.engine import apply_score, decide
 from app.models import ConnectionDecision, ConnectionIn, ConnectionRecord, Policy, PolicyIn
-from app.policies import PolicyStore
+from app.policies import DuplicateNameError, PolicyStore
 from app.scorer import Scorer
 
 router = APIRouter()
@@ -40,6 +40,8 @@ def _stores(request: Request) -> Stores:
 def create_policy(body: PolicyIn, request: Request) -> Policy:
     try:
         return _stores(request).policies.create(body)
+    except DuplicateNameError:
+        raise HTTPException(409, "A policy with this name already exists") from None
     except OSError:
         raise HTTPException(500, "Policy change could not be saved") from None
 

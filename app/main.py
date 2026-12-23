@@ -110,6 +110,8 @@ async def _http_error(request: Request, error: Exception) -> Response:
         not_json = "Request body is not valid JSON"
         _audit_rejection(request.scope, 422, not_json, request.state.body)
         return JSONResponse({"detail": not_json}, 422)
+    if error.status_code == 409:
+        _audit_rejection(request.scope, 409, error.detail, request.state.body)
     return await http_exception_handler(request, error)
 
 

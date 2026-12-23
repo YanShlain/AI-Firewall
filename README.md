@@ -104,15 +104,15 @@ curl.exe -i -X DELETE "http://127.0.0.1:8000/policies/$policyId"
 
 - **First match wins.** Policies are checked in the order they were created. All conditions of a policy must match.
 - **No match means `block`.**
-- **Policy name.** `name` is optional, up to 100 characters, and only for people: it does not have to be unique and never
-  changes a decision. Answers, `auditing.json`, `alerts.json` and the logs show it as `matched_policy_name`, next to the id in
-  `matched_policy`; it is `null` when the policy has no name.
+- **Policy name.** `name` is optional, up to 100 characters, and only for people: it never changes a decision.
+  A name that another policy already has gets 409; upper and lower case count as different.
+  Answers, `auditing.json`, `alerts.json` and the logs show it as `matched_policy_name`, next to the id in `matched_policy`; it is `null` when the policy has no name.
 - **One spelling.** IP addresses and protocols are changed to a standard form before they are compared, so
   `::ffff:192.168.1.10` does not bypass a rule for `192.168.1.10`.
 - **Policies** are saved to a temporary file that then replaces `policies.json`. A crash never leaves half a file.
 - **Audit** lines are written in batches every 200 ms, so a request never waits for the disk. When the file cannot be
   written, the decisions wait in memory and every connection gets `block` until writing works again.
-- **Rejected requests** (422 invalid, 413 too large, 408 too slow) are in the audit too, for connections and policies:
+- **Rejected requests** (422 invalid, 409 policy name already used, 413 too large, 408 too slow) are in the audit too, for connections and policies:
   `"decision": "rejected"` with the errors and the first 2,000 bytes of the body.
 - **Alerts**, from a policy, a high score or `unscored_action`, are stored in `alerts.json` too, with the same line as in
   `auditing.json`. If only `alerts.json` cannot be written, decisions go on and the alerts wait in memory.

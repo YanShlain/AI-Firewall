@@ -113,10 +113,10 @@
     - Disadvantage: needs a rule for duplicates.
 
 - **A policy can have a name** (asked by the user after v2).
-  - Chosen: optional `name`, returned as `matched_policy_name` next to the id.
+  - Chosen: optional `name`, not used twice (409), returned as `matched_policy_name` next to the id.
     - Advantage: the brief's request and older `policies.json` files still work, and `matched_policy` stays the id.
-    - Disadvantage: two policies can have the same name.
-  - Alternative: a required, unique name.
+    - Disadvantage: a policy can still have no name.
+  - Alternative: a required name.
     - Advantage: every record is readable.
     - Disadvantage: the brief's own example would be rejected.
 
